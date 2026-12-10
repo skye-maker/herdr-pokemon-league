@@ -9,7 +9,7 @@
 //     "ffmpeg": "/opt/homebrew/bin/ffmpeg",
 //     "birthday": "06-14"
 //   }
-import { appHome } from "herdr";
+import { appHome, shared, setShared } from "herdr";
 import * as fs from "fs/promises";
 
 export const FEATURES = {
@@ -47,6 +47,9 @@ export function loadSettings() {
       if (s && typeof s === "object") {
         for (const [k, v] of Object.entries(s.features ?? {})) if (k in FEATURES) FEATURES[k] = !!v;
         for (const k of Object.keys(CONFIG)) if (s[k] !== undefined) CONFIG[k] = s[k];
+        // the pokemon-spaces mod reads its part of the file from here
+        const forSpaces = { spaceBadges: s.spaceBadges, spaceTowns: s.spaceTowns, pcNames: s.pcNames };
+        if (JSON.stringify(shared("pokemon-agents-settings") ?? {}) !== JSON.stringify(forSpaces)) setShared("pokemon-agents-settings", forSpaces);
       }
     } catch {}
     return CONFIG;

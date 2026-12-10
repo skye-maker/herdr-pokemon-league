@@ -13,6 +13,7 @@ Built on [mathieucroset/herdr-pokemon-agents](https://github.com/mathieucroset/h
 | `mods/pokemon-agents` | The strip, Pokédex, trainer card, wrap-up and every feature below | Yes |
 | `mods/pokemon-sidebar` | Herdr's Agents list, with each agent's Pokémon as its icon | Optional |
 | `mods/pokemon-toast` | Notifications that show the agent's Pokémon and level | Optional |
+| `mods/pokemon-spaces` | Herdr's Spaces list: a gym badge per space, town names, a blinking Poké Ball "!" when an agent there needs you, and computers named as PCs | Optional |
 
 ### Features
 
@@ -37,15 +38,16 @@ Ask your agent: *"add the Herdr mods at github.com/skye-maker/herdr-pokemon-leag
 ```sh
 git clone https://github.com/skye-maker/herdr-pokemon-league
 cp -r herdr-pokemon-league/mods/* ~/.config/herdr-app/mods/
-for m in pokemon-agents pokemon-sidebar pokemon-toast; do herdr-app check ~/.config/herdr-app/mods/$m; done
+for m in pokemon-agents pokemon-sidebar pokemon-toast pokemon-spaces; do herdr-app check ~/.config/herdr-app/mods/$m; done
 ```
 
 `pokemon-agents` places itself at the bottom of the window. If you replace an older `pokemon-agents` install, your Pokémon picks carry over.
 
-The two optional mods go in your own layout. Clone a shipped one first (`herdr-app do layout.clone`), then:
+The optional mods go in your own layout. Clone a shipped one first (`herdr-app do layout.clone`), then:
 
 - **Sidebar icons:** change the `agents` block's `"mod": "agents"` to `"mod": "pokemon-sidebar"`.
 - **Pokémon notifications:** add `"toast": "pokemon-toast"` to the layout's root node.
+- **Pokémon spaces:** change the `spaces` block's `"mod": "spaces"` to `"mod": "pokemon-spaces"`.
 
 Keys: merge [keys.json](keys.json) into `~/.config/herdr-app/keys.json`.
 
@@ -68,7 +70,10 @@ Your choices go in `~/.config/herdr-app/data/pokemon-agents/settings.json`, so u
   "spaceLooks": { "Personal": "moss", "*": "graphite" },
   "weatherPlace": "Chicago",
   "ffmpeg": "/opt/homebrew/bin/ffmpeg",
-  "birthday": "06-14"
+  "birthday": "06-14",
+  "spaceBadges": { "work": "Boulder" },
+  "spaceTowns": { "work": "Pallet Town" },
+  "pcNames": { "This computer": "Player's PC", "devbox": "Bill's PC" }
 }
 ```
 
@@ -77,6 +82,7 @@ Your choices go in `~/.config/herdr-app/data/pokemon-agents/settings.json`, so u
 - `spaceLooks`: give each space its own theme while it's shown; `"*"` covers the rest.
 - `weatherPlace`: a city for the weather. If it's empty, wttr.in guesses from your connection.
 - `ffmpeg`: where ffmpeg is, if Herdr can't find it on its own.
+- `spaceBadges`, `spaceTowns`, `pcNames` (pokemon-spaces): by space or computer name. Without them, spaces get badges and towns in order (Boulder, Cascade... / Pallet Town, Viridian City...), this computer is Player's PC and others are Bill's PC, Lanette's PC and so on.
 - `birthday`: `MM-DD`. A tiered cake shows all that month, with balloons, confetti and a banner on the day.
 
 The mod plays its own sounds for "needs you" and "finished". To avoid hearing Herdr's sound as well, point Herdr's at the bundled silent file in `~/.config/herdr-app/settings.json`:

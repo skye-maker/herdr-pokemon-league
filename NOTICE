@@ -2,11 +2,12 @@ herdr-pokemon-league
 
 Code in this repository is MIT licensed (see LICENSE), except:
 
-- mods/pokemon-sidebar is a modified copy of the `agents` mod that ships with
-  the Herdr desktop app, and mods/pokemon-toast started from Herdr's shipped
-  `toast` mod. Herdr (https://github.com/herdrdev/herdr-app) is licensed under
+- mods/pokemon-sidebar and mods/pokemon-spaces are modified copies of the
+  `agents` and `spaces` mods that ship with the Herdr desktop app, and
+  mods/pokemon-toast started from Herdr's shipped `toast` mod. Herdr (https://github.com/herdrdev/herdr-app) is licensed under
   the Apache License 2.0 (see LICENSE-APACHE). Changes: the sidebar shows each
-  agent's Pokémon as its icon; the toast shows the agent's Pokémon and level
+  agent's Pokémon as its icon; the spaces list shows gym badges, town names,
+  a Poké Ball alert and PC names; the toast shows the agent's Pokémon and level
   in a restyled box.
 
 mods/pokemon-agents builds on herdr-pokemon-agents by mathieucroset

@@ -1,0 +1,9 @@
+{
+  "place": "none",
+  "title": "Spaces (Pok\u00e9mon)",
+  "cloned_from": {
+    "name": "spaces",
+    "version": "0.1.21"
+  },
+  "description": "Herdr's Spaces list with gym badges, town names, a Pok\u00e9 Ball alert when an agent needs you, and PCs for computers."
+}

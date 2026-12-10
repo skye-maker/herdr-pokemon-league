@@ -40,6 +40,7 @@ A strip along the bottom of the Herdr window where every agent is a pixel-art Po
 - **Weekly wrap-up** (dialog, 560 x 520): a Mon to Fri bar chart of finished turns; evolutions, catches, new badges and streak; the team with levels gained this week.
 - **Hall of Fame** (dialog, 600 x 460, gold `#ffd24a` border): the team when you became Champion.
 - **`pokemon-sidebar`:** Herdr's Agents list, with a 20 px square icon of each agent's Pokémon in place of the program icon.
+- **`pokemon-spaces`:** a clone of the shipped `spaces` mod. Each space's letter tile becomes a gym badge (PokeAPI badge art from pokemon-agents' data folder; assigned the lowest unused 1-16 by space id, overridable by name), the row grows to 38 px for a town subtitle (Kanto, Johto, Hoenn, Sinnoh towns in order), a 12x12 pixel Poké Ball with a yellow "!" blinks at the row's right while the space's status is `blocked`, and machine headers read Player's PC / Bill's PC / Lanette's PC... Settings come through shared `pokemon-agents-settings`, which pokemon-agents publishes (a mod can't read another mod's data folder).
 - **`pokemon-toast`:** notifications in the same navy box with a 2 px light blue border. Toasts about an agent show its Pokémon at 36 px and title `★ Name (Lv N): <Herdr's title>`.
 
 ## How it behaves
@@ -90,6 +91,7 @@ A strip along the bottom of the Herdr window where every agent is a pixel-art Po
   - `pokemon-agents` (picks), `-xp`, `-shiny`, `-box`, `-dex`, `-trainer`, `-wild`, `-turns`, `-weather`
   - read by the other mods: `-ids`, `-types`, `-panes`
 - **`pokemon-sidebar`:** a clone of shipped `agents`; `icon()` prefers `data/pokemon-agents/icons-sq/<id>.png`.
+- **`pokemon-spaces`:** the layout's `spaces` block.
 - **`pokemon-toast`:** the layout root's `"toast"`; it looks the agent up by `action.args.pane`.
 
 ## Watch out
