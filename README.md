@@ -117,7 +117,7 @@ const typeBadge = (pane) => {
 - Icons, badges, type badges and cries: [PokeAPI/sprites](https://github.com/PokeAPI/sprites) and [PokeAPI/cries](https://github.com/PokeAPI/cries). Downloaded at run time.
 - Jingles: the Pokémon Diamond & Pearl Sound Library, released for free by The Pokémon Company, via [archive.org](https://archive.org/details/pokemon-dp-sound-library-87200). Downloaded at run time, not shipped here.
 - The 8-bit welcome, level-up and catch sounds and the rain and snow loops in `assets/` were made for this mod (MIT).
-- `pokemon-sidebar` is a clone of Herdr's shipped `agents` mod, and `pokemon-toast` started from the shipped `toast` mod.
+- `pokemon-sidebar` is a modified copy of Herdr's shipped `agents` mod, and `pokemon-toast` started from the shipped `toast` mod. Herdr is Apache 2.0; see [NOTICE](NOTICE) and [LICENSE-APACHE](LICENSE-APACHE).
 - Pokémon and all related names are trademarks of Nintendo, Creatures and GAME FREAK. This is an unofficial fan mod, not affiliated with them.
 
-Code: MIT. Built for Herdr 0.1.21.
+Code: MIT, except the two files noted in [NOTICE](NOTICE). Built for Herdr 0.1.21.
