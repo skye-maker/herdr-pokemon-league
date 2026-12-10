@@ -30,7 +30,7 @@ Built on [mathieucroset/herdr-pokemon-agents](https://github.com/mathieucroset/h
 - **Friday wrap-up:** your week in one dialog, opened once on Friday from 3pm.
 - **Fainted agents:** when an agent's program exits, its Pokémon faints. Click it to heal it at the Pokémon Center: Claude Code, Codex and Hermes restart where they left off.
 - **The world:** 14 pixel-art scenes that rotate daily, the light follows the clock, live weather (rain, snow, fog, storms), and holiday decorations that go up a month ahead (New Year, Lunar New Year, Valentine's, Pokémon Day, St. Patrick's, Easter, July 4, Halloween, Thanksgiving, Hanukkah with a menorah, Christmas with a tree). Set your birthday and a tiered cake stands on the strip all that month.
-- **Town backdrops:** with `pokemon-spaces`, the chat panes show the space's town from Pokémon Emerald, faded behind the text, and change when you switch spaces.
+- **Town looks:** with `pokemon-spaces`, each space's chats take a tint of its Emerald town's colour (Slateport sea blue, Fallarbor autumn orange...), and a pane header can show a small framed picture of the town (see [RECIPE.md](RECIPE.md)).
 - **Friendship:** two resting Pokémon from the same space turn to each other, and a heart floats between them.
 - **Sounds:** cries when an agent finishes or needs you, plus jingles for level-ups, evolutions, catches, badges, the Elite Four, the Hall of Fame and healing.
 
@@ -80,7 +80,7 @@ Your choices go in `~/.config/herdr-app/data/pokemon-agents/settings.json`, so u
   "birthday": "06-14",
   "spaceBadges": { "work": "Stone" },
   "spaceTowns": { "work": "Littleroot Town" },
-  "townOpacity": 0.72,
+  "townTint": 0.18,
   "trainerSprite": "brendan",
   "emeraldMenus": true,
   "hpCompactAt": 50,
@@ -97,7 +97,7 @@ Your choices go in `~/.config/herdr-app/data/pokemon-agents/settings.json`, so u
 - `trainerSprite`: `brendan` or `may`, for the sidebar header.
 - `emeraldMenus`: `false` drops the cream Emerald menu boxes and ▶ cursor for plain titles.
 - `hpCompactAt`: for Hermes agents, the context % at which they compact (Hermes' `compression.threshold`, 50 by default); HP runs out there. Claude Code and Codex report their own.
-- `townOpacity`: how solid the chat's own background stays over the town (0.72 default; 1 hides the town; turn it off with `"features": { "townBackdrops": false }`).
+- `townTint`: how much of the town's colour goes into the chat background (0.18 default, 0 for none; turn the town looks off with `"features": { "townBackdrops": false }`).
 - `birthday`: `MM-DD`. A tiered cake shows all that month, with balloons, confetti and a banner on the day.
 
 The mod plays its own sounds for "needs you" and "finished". To avoid hearing Herdr's sound as well, point Herdr's at the bundled silent file in `~/.config/herdr-app/settings.json`:

@@ -94,7 +94,12 @@ A strip along the bottom of the Herdr window where every agent is a pixel-art Po
   - `pokemon-agents` (picks), `-xp`, `-shiny`, `-box`, `-dex`, `-trainer`, `-wild`, `-turns`, `-weather`
   - read by the other mods: `-ids`, `-types`, `-panes`
 - **`pokemon-sidebar`:** a clone of shipped `agents`; `icon()` prefers `data/pokemon-agents/icons-sq/<id>.png`.
-- **Town backdrops (`towns.js`):** on each tick, the active space's town map (Serebii PokéEarth, Emerald screenshots `hoenn-th/<n>.png`, 240x160) is downloaded once, blown up 8x nearest-neighbour into `data/pokemon-agents/towns/`, and set as the chat block's pane `background` image (`fit: cover`) via `layout.set`, with root `terminal_opacity` 0.72 so it shows through. The pane's old background is kept in shared `pokemon-agents-pane-bg` and restored for a space without a town.
+- **Town looks (`towns.js`):** the active space's town map (Serebii PokéEarth, Emerald screenshots `hoenn-th/<n>.png`, 240x160) is downloaded once into `data/pokemon-agents/towns/`. Its colour is the map's average with saturation pushed up (`-modulate 100,220`, 1x1, `-modulate 100,180`), mixed 18% into the theme's `background`, and set as the chat block's pane frame `background` with root `terminal_opacity: 0`, so the terminal is see-through over it and the theme itself is untouched. The frame's old background is kept in shared `pokemon-agents-pane-bg`. A 120x80 thumbnail is published as shared `pokemon-agents-town` `{ town, thumb }`; a pane header mod can show it:
+  ```js
+  const town = shared("pokemon-agents-town");
+  if (town?.thumb) header.child(div().p(1).rounded(3).bg("#f8f8f0").border_1().border_color("#4a5868").tooltip(town.town)
+    .child(image(town.thumb).w(36).h(24).rounded(2)));
+  ```
 - **`pokemon-spaces`:** the layout's `spaces` block.
 - **`pokemon-chrome`:** the `brand` and `sidebar-footer` blocks. **`pokemon-status`:** the `status` block.
 - **`pokemon-toast`:** the layout root's `"toast"`; it looks the agent up by `action.args.pane`.

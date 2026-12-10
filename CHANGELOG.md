@@ -8,7 +8,7 @@
 - Birthday month: set `"birthday": "MM-DD"` in settings.json for a tiered cake all month, and balloons, confetti and a banner on the day.
 - Big-framed Pokémon are sized to stand with the rest.
 - New optional mod `pokemon-spaces`: Hoenn gym badge tiles, Hoenn town names, a Poké Ball "!" when an agent needs you, and PC names for computers.
-- Town backdrops: chat panes show the space's town from Pokémon Emerald.
+- Town looks: chats take a tint of the space's Emerald town; pane headers can show a small framed picture of it.
 - New optional mods `pokemon-chrome` (trainer header, Options / Add PC) and `pokemon-status` (Pokémon words in the status bar).
 - `pokemon-sidebar`: HP bars from each agent's context left, battle words for states, a Party title.
 - Emerald menu boxes and a ▶ cursor in the sidebar (Press Start 2P font).

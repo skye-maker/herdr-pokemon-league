@@ -1290,7 +1290,7 @@ export default class PokemonAgents extends View {
     }
     for (const id of new Set(Object.values(ids))) if (!obj(DEX_KEY)[id]) this.meet(id, false);
     this.applySpaceLook();
-    if (FEATURES.townBackdrops && !checking()) imageMagick().then((m) => applyTownBackdrop(m)).catch(() => null);
+    if (FEATURES.townBackdrops && !checking()) imageMagick().then((m) => applyTownBackdrop(m, theme().background)).catch(() => null);
     // Tell other mods (the sidebar's agent list) who is which Pokémon.
     const idsKey = JSON.stringify([ids, FEATURES.levels ? obj(XP_KEY) : 0, obj(SHINY_KEY)]);
     if (idsKey !== this.idsKey) {
