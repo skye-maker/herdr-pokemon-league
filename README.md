@@ -120,4 +120,4 @@ const typeBadge = (pane) => {
 - `pokemon-sidebar` is a modified copy of Herdr's shipped `agents` mod, and `pokemon-toast` started from the shipped `toast` mod. Herdr is Apache 2.0; see [NOTICE](NOTICE) and [LICENSE-APACHE](LICENSE-APACHE).
 - Pokémon and all related names are trademarks of Nintendo, Creatures and GAME FREAK. This is an unofficial fan mod, not affiliated with them.
 
-Code: MIT, except the two files noted in [NOTICE](NOTICE). Built for Herdr 0.1.21.
+Code: MIT, except the two mods noted in [NOTICE](NOTICE). Built for Herdr 0.1.21.
