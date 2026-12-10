@@ -503,28 +503,51 @@ function easter(y) {
 const dayNo = (dt) => Math.floor(Date.UTC(dt.getFullYear(), dt.getMonth(), dt.getDate()) / 86400000);
 
 // Active extras for today, most special first: [{ name, banner }]
+// Decorations go up LEAD days before a holiday and come down after it. At most two holidays
+// show at once (the ones happening now or coming soonest), plus your birthday month.
+const LEAD = 30;
 function eventsToday() {
-  if (FORCE_EVENTS) return FORCE_EVENTS.map((name) => ({ name, banner: name }));
-  const d = new Date(), y = d.getFullYear(), m = d.getMonth(), day = d.getDate(), n = dayNo(d);
-  const out = [];
-  const add = (name, banner) => out.push({ name, banner });
-  const near = (dt, before, after) => n >= dayNo(dt) - before && n <= dayNo(dt) + after;
-  if ((m === 11 && day === 31) || (m === 0 && day === 1)) add("newyear", "Happy New Year!");
-  const lny = LUNAR_NEW_YEAR[y];
-  if (lny && near(new Date(y, lny[0], lny[1]), 1, 2)) add("lunar", "Happy Lunar New Year!");
-  if (m === 1 && (day === 13 || day === 14)) add("valentine", day === 14 ? "Happy Valentine's Day" : null);
-  if (m === 1 && day === 27) add("pokemonday", "Happy Pokémon Day!");
-  if (m === 2 && day === 17) add("stpatrick", "Happy St. Patrick's Day");
-  if (near(easter(y), 1, 0)) add("easter", n === dayNo(easter(y)) ? "Happy Easter" : null);
-  if (m === 6 && (day === 3 || day === 4)) add("july4", day === 4 ? "Happy 4th of July!" : null);
-  if (m === 9 && day >= 24) add("halloween", day === 31 ? "Happy Halloween!" : null);
-  const tg = new Date(y, 10, 1 + ((4 - new Date(y, 10, 1).getDay() + 7) % 7) + 21);
-  if (near(tg, 1, 0)) add("thanksgiving", n === dayNo(tg) ? "Happy Thanksgiving" : null);
-  for (const yy of [y, y - 1]) {
+  if (FORCE_EVENTS) return FORCE_EVENTS.map((name) => ({ name, banner: name, night: name === "hanukkah" ? 6 : undefined, soon: 10 }));
+  const d = new Date(), y = d.getFullYear(), m = d.getMonth(), n = dayNo(d);
+  const list = []; // { name, start, end, banner(dayNo) }
+  const at = (yy, mo, da) => dayNo(new Date(yy, mo, da));
+  for (const yy of [y, y + 1]) {
+    list.push({ name: "newyear", start: at(yy, 0, 1) - 1, end: at(yy, 0, 1), text: "Happy New Year!" });
+    const lny = LUNAR_NEW_YEAR[yy];
+    if (lny) list.push({ name: "lunar", start: at(yy, lny[0], lny[1]), end: at(yy, lny[0], lny[1]) + 2, text: "Happy Lunar New Year!" });
+    list.push({ name: "valentine", start: at(yy, 1, 14), end: at(yy, 1, 14), text: "Happy Valentine's Day" });
+    list.push({ name: "pokemonday", start: at(yy, 1, 27), end: at(yy, 1, 27), text: "Happy Pokémon Day!" });
+    list.push({ name: "stpatrick", start: at(yy, 2, 17), end: at(yy, 2, 17), text: "Happy St. Patrick's Day" });
+    list.push({ name: "easter", start: dayNo(easter(yy)), end: dayNo(easter(yy)), text: "Happy Easter" });
+    list.push({ name: "july4", start: at(yy, 6, 4), end: at(yy, 6, 4), text: "Happy 4th of July!" });
+    list.push({ name: "halloween", start: at(yy, 9, 31), end: at(yy, 9, 31), text: "Happy Halloween!" });
+    const tg = at(yy, 10, 1 + ((4 - new Date(yy, 10, 1).getDay() + 7) % 7) + 21);
+    list.push({ name: "thanksgiving", start: tg, end: tg, text: "Happy Thanksgiving" });
     const hk = HANUKKAH[yy];
-    if (hk) { const first = dayNo(new Date(yy, hk[0], hk[1])); if (n >= first && n <= first + 7) out.push({ name: "hanukkah", banner: n === first ? "Happy Hanukkah" : null, night: n - first + 1 }); }
+    if (hk) list.push({ name: "hanukkah", start: at(yy, hk[0], hk[1]), end: at(yy, hk[0], hk[1]) + 7, text: "Happy Hanukkah", firstOnly: true });
+    list.push({ name: "christmas", start: at(yy, 11, 24), end: at(yy, 11, 26), text: "Merry Christmas!", banner: [at(yy, 11, 24), at(yy, 11, 25)] });
   }
-  if (m === 11 && day <= 26) add("christmas", day === 24 || day === 25 ? "Merry Christmas!" : null);
+  // Hanukkah that started last year can still be running in early January.
+  const hkPrev = HANUKKAH[y - 1];
+  if (hkPrev) list.push({ name: "hanukkah", start: at(y - 1, hkPrev[0], hkPrev[1]), end: at(y - 1, hkPrev[0], hkPrev[1]) + 7, text: "Happy Hanukkah", firstOnly: true });
+  const live = list
+    .filter((e) => n >= e.start - LEAD && n <= e.end)
+    .map((e) => ({ e, wait: Math.max(0, e.start - n) }))
+    .sort((a, b) => a.wait - b.wait)
+    .filter((x, i, arr) => arr.findIndex((y2) => y2.e.name === x.e.name) === i)
+    .slice(0, 2);
+  const out = live.map(({ e, wait }) => {
+    const on = e.banner ? e.banner.includes(n) : e.firstOnly ? n === e.start : n >= e.start && n <= e.end;
+    const ev = { name: e.name, banner: on ? e.text : null, soon: wait };
+    if (e.name === "hanukkah") ev.night = n >= e.start ? n - e.start + 1 : 0;
+    return ev;
+  });
+  // Birthday month: a tiered cake all month, confetti and a banner on the day.
+  const bd = /^(\d{1,2})-(\d{1,2})$/.exec(String(CONFIG.birthday ?? ""));
+  if (bd && Number(bd[1]) - 1 === m) {
+    const today = Number(bd[2]) === d.getDate();
+    out.push({ name: "birthday", banner: today ? `Happy Birthday${CONFIG.trainerName && CONFIG.trainerName !== "Trainer" ? `, ${CONFIG.trainerName}` : ""}!` : null, today });
+  }
   return out;
 }
 
@@ -586,6 +609,51 @@ function pokeball(x, top, k) {
     .child(O(P, P, d - 2 * P, d - 2 * P, "#f4f4f4", [d / 2 - P, d]))
     .child(div().absolute().left(d / 2 - P).top(d / 2 - P).size(2 * P).bg("#222222"))
     .child(div().absolute().left(d / 2 - P / 2).top(d / 2 - P / 2).size(P).bg("#ffffff"));
+}
+
+// A pixel Christmas tree, base centred on x: three tiers, a star, blinking ornaments.
+function xmasTree(x, floor) {
+  const el = div().absolute().inset_0();
+  const tiers = [[34, 22, floor - 10], [26, 18, floor - 24], [18, 16, floor - 37]]; // width, height, bottom y
+  el.child(div().absolute().left(S(x - 3)).top(S(floor - 10)).w(S(6)).h(S(10)).bg("#6a4428"));
+  for (const [tw, th, by] of tiers) {
+    el.child(tri(x - tw / 2 - 2, by + 2, x + tw / 2 + 2, by + 2, x, by - th - 2, "#0f3a22")); // outline
+    el.child(tri(x - tw / 2, by, x + tw / 2, by, x, by - th, "#1f7a3e"));
+    el.child(tri(x - tw / 4, by - 2, x + tw / 8, by - 2, x - tw / 10, by - th + 4, "#2f9a50")); // lit side
+  }
+  const top = floor - 37 - 16;
+  // star: a plus with a bright centre and four corner glints
+  const sx = S(x) - 1, sy = S(top) - 6;
+  const star = div().absolute().left(sx - 4).top(sy - 4).w(10).h(10).loop("opacity", { from: 0.75, to: 1, period: 900 });
+  star.child(div().absolute().left(4).top(0).w(2).h(10).bg("#ffd84a"));
+  star.child(div().absolute().left(0).top(4).w(10).h(2).bg("#ffd84a"));
+  star.child(div().absolute().left(4).top(4).w(2).h(2).bg("#fff6c2"));
+  for (const [gx, gy] of [[2, 2], [6, 2], [2, 6], [6, 6]]) star.child(div().absolute().left(gx).top(gy).w(2).h(2).bg("#ffd84a"));
+  el.child(star);
+  [[-10, -14, "#ff4a4a"], [8, -18, "#4ab0ff"], [-4, -28, "#ffd84a"], [10, -32, "#ff4a4a"], [-12, -6, "#c9a0ff"], [4, -42, "#4aff7a"], [-6, -38, "#4ab0ff"], [12, -8, "#ffd84a"]]
+    .forEach(([dx, dy, c], i) => el.child(div().absolute().left(S(x + dx)).top(S(floor + dy)).size(S(3)).bg(c).loop("opacity", { from: 0.35, to: 1, period: 700 + i * 170 })));
+  return el;
+}
+
+// A three-tier birthday cake with frosting drips and flickering candles, base centred on x.
+function birthdayCake(x, floor) {
+  const el = div().absolute().inset_0();
+  const tiers = [[40, 12, "#f7a8c8", "#ffffff"], [30, 10, "#fff4e0", "#ff9ac0"], [20, 9, "#f7a8c8", "#ffffff"]];
+  el.child(div().absolute().left(S(x - 26)).top(S(floor - 2)).w(S(52)).h(S(3)).bg("#c8d0e0")); // plate
+  let y = floor - 2;
+  tiers.forEach(([tw, th, body, icing], i) => {
+    y -= th;
+    el.child(div().absolute().left(S(x - tw / 2 - 1)).top(S(y - 1)).w(S(tw + 2)).h(S(th + 2)).bg("#8a4a62")); // outline
+    el.child(div().absolute().left(S(x - tw / 2)).top(S(y)).w(S(tw)).h(S(th)).bg(body));
+    el.child(div().absolute().left(S(x - tw / 2)).top(S(y)).w(S(tw)).h(S(3)).bg(icing));
+    for (let k = 0; k < tw / 6; k++) el.child(div().absolute().left(S(x - tw / 2 + 2 + k * 6)).top(S(y + 3)).w(S(2)).h(S(2 + (k % 2) * 2)).bg(icing)); // drips
+    for (let k = 0; k < tw / 8; k++) el.child(div().absolute().left(S(x - tw / 2 + 4 + k * 8)).top(S(y + th - 4)).size(S(2)).bg(["#7fd0ff", "#ffd84a", "#9dff8a", "#c9a0ff"][(k + i) % 4])); // sprinkles
+  });
+  [-6, 0, 6].forEach((dx, i) => {
+    el.child(div().absolute().left(S(x + dx - 1)).top(S(y - 8)).w(S(2)).h(S(8)).bg(["#7fd0ff", "#ffd84a", "#ff7ab0"][i]));
+    el.child(div().absolute().left(S(x + dx - 1)).top(S(y - 12)).w(S(2)).h(S(4)).bg("#ffb347").loop("opacity", { from: 0.5, to: 1, period: 500 + i * 130 }));
+  });
+  return el;
 }
 
 function festive(evs, w, h, ground) {
@@ -662,10 +730,26 @@ function festive(evs, w, h, ground) {
         break;
       case "christmas": {
         lights(layer, w, ["#ff4a4a", "#4aff7a", "#ffd84a", "#4ab0ff"], "xl");
-        const d = new Date();
-        if (d.getDate() >= 15) for (const [fx, , r] of spots("gift", 130)) layer.child(present(fx * w, floor - 12, 1, ["#d62a2a", "#2a8a4a", "#3a6ad6"][r % 3]));
+        const tx = Math.round(w * 0.84);
+        layer.child(xmasTree(tx, floor));
+        // presents pile up under the tree in the last 10 days
+        if ((ev.soon ?? 0) <= 10) [[-26, "#d62a2a"], [16, "#3a6ad6"], [30, "#2a8a4a"]].forEach(([dx, c]) => layer.child(present(tx + dx, floor - 12, 1, c)));
         for (const [fx, fy, r] of spots("xsnow", 30)) layer.child(O(0, 4 + fy * ground, 2, 2, "#ffffffcc")
           .loop("left", { from: fx * w - 5, to: fx * w + 5, period: 3000 + (r % 3000) }));
+        break;
+      }
+      case "birthday": {
+        layer.child(birthdayCake(Math.round(w * 0.16), floor));
+        if (ev.today) {
+          for (const [fx, fy, r] of spots("bdconf", 18)) layer.child(div().absolute().top(S(4 + fy * (ground - 8))).w(S(3)).h(S(2)).bg(["#ff7ab0", "#ffd86b", "#7fd0ff", "#9dff8a", "#c9a0ff"][r % 5])
+            .loop("left", { from: fx * w - 8, to: fx * w + 8, period: 2000 + fy * 2000 }));
+          for (const [dx, c] of [[-40, "#ff7ab0"], [40, "#7fd0ff"]]) {
+            const bx = Math.round(w * 0.16) + dx;
+            layer.child(div().absolute().left(S(bx)).w(S(12)).h(S(40)).loop("top", { from: ground - 64, to: ground - 70, period: 2400 })
+              .child(O(0, 0, 12, 14, c))
+              .child(div().absolute().left(S(6)).top(S(14)).w(S(1)).h(S(22)).bg("#e8eeff99")));
+          }
+        }
         break;
       }
       case "hanukkah": {
@@ -677,7 +761,7 @@ function festive(evs, w, h, ground) {
         layer.child(div().absolute().left(S(mx - 1)).top(S(base - 24)).w(S(3)).h(S(22)).bg("#d9b24a"));
         for (let i = 0; i < 9; i++) {
           const x = mx - 24 + i * 6, tall = i === 4 ? 26 : 18;
-          const lit = i === 4 || (i > 4 ? 9 - i : 8 - i) <= nights; // added right to left, one per night
+          const lit = nights > 0 && (i === 4 || (i > 4 ? 9 - i : 8 - i) <= nights); // added right to left, one per night; unlit until the first night
           layer.child(div().absolute().left(S(x)).top(S(base - 3 - tall)).w(S(3)).h(S(tall - (i === 4 ? 0 : 0))).bg(i === 4 ? "#ffffff" : "#bcd4ff"));
           if (lit) layer.child(O(x, base - 3 - tall - 5, 3, 5, "#ffcf4a").loop("opacity", { from: 0.6, to: 1, period: 700 + i * 90 }));
         }

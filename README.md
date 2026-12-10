@@ -26,7 +26,7 @@ Built on [mathieucroset/herdr-pokemon-agents](https://github.com/mathieucroset/h
 - **Badges, Elite Four, Champion:** 8 Kanto badges for milestones, then Lorelei, Bruno, Agatha and Lance. Beating them opens the Hall of Fame, turns your card gold and puts crowns on every label. New Game+ unlocks the 8 Johto badges and doubles the shiny odds.
 - **Friday wrap-up:** your week in one dialog, opened once on Friday from 3pm.
 - **Fainted agents:** when an agent's program exits, its Pokémon faints. Click it to heal it at the Pokémon Center: Claude Code, Codex and Hermes restart where they left off.
-- **The world:** 14 pixel-art scenes that rotate daily, the light follows the clock, live weather (rain, snow, fog, storms), and holiday decorations (New Year, Lunar New Year, Valentine's, Pokémon Day, St. Patrick's, Easter, July 4, Halloween, Thanksgiving, Hanukkah, December).
+- **The world:** 14 pixel-art scenes that rotate daily, the light follows the clock, live weather (rain, snow, fog, storms), and holiday decorations that go up a month ahead (New Year, Lunar New Year, Valentine's, Pokémon Day, St. Patrick's, Easter, July 4, Halloween, Thanksgiving, Hanukkah with a menorah, Christmas with a tree). Set your birthday and a tiered cake stands on the strip all that month.
 - **Friendship:** two resting Pokémon from the same space turn to each other, and a heart floats between them.
 - **Sounds:** cries when an agent finishes or needs you, plus jingles for level-ups, evolutions, catches, badges, the Elite Four, the Hall of Fame and healing.
 
@@ -67,7 +67,8 @@ Your choices go in `~/.config/herdr-app/data/pokemon-agents/settings.json`, so u
   "features": { "weather": false, "sounds": true },
   "spaceLooks": { "Personal": "moss", "*": "graphite" },
   "weatherPlace": "Chicago",
-  "ffmpeg": "/opt/homebrew/bin/ffmpeg"
+  "ffmpeg": "/opt/homebrew/bin/ffmpeg",
+  "birthday": "06-14"
 }
 ```
 
@@ -76,6 +77,7 @@ Your choices go in `~/.config/herdr-app/data/pokemon-agents/settings.json`, so u
 - `spaceLooks`: give each space its own theme while it's shown; `"*"` covers the rest.
 - `weatherPlace`: a city for the weather. If it's empty, wttr.in guesses from your connection.
 - `ffmpeg`: where ffmpeg is, if Herdr can't find it on its own.
+- `birthday`: `MM-DD`. A tiered cake shows all that month, with balloons, confetti and a banner on the day.
 
 The mod plays its own sounds for "needs you" and "finished". To avoid hearing Herdr's sound as well, point Herdr's at the bundled silent file in `~/.config/herdr-app/settings.json`:
 

@@ -20,10 +20,11 @@ A strip along the bottom of the Herdr window where every agent is a pixel-art Po
   - 20 to 5: `#0a1030` at 45 %, plus twinkling stars
   - Scenes that are already dark get 12 to 15 %.
 - **Weather:** tiled 128 px animated GIFs for rain and snow, a white flash for storms, and drifting translucent bands for fog. Cave, space and underwater scenes get no weather.
-- **Holidays:** decorations over the scene, plus a "Happy ___" pill at the top left on the day itself.
+- **Holidays:** decorations go up 30 days before each holiday and come down after it. At most two show at once (ongoing or soonest first), plus the birthday month. A "Happy ___" pill shows at the top left on the day itself.
   - New Year (fireworks and confetti), Lunar New Year (lanterns), Valentine's (hearts), Feb 27 Pokémon Day (Poké Balls).
-  - St. Patrick's (shamrocks and gold), Easter (eggs, date computed), July 4 (fireworks), Halloween week (pumpkins and bats).
-  - Thanksgiving (pumpkins and leaves), December 1 to 26 (light string and snow, presents from the 15th), Hanukkah (blue lights and a menorah lit to the night).
+  - St. Patrick's (shamrocks and gold), Easter (eggs, date computed), July 4 (fireworks), Halloween (pumpkins and bats).
+  - Thanksgiving (pumpkins and leaves), Hanukkah (blue lights; a menorah, unlit until the first night, then lit to the night), Christmas (light string, snow, a pixel tree with a star and blinking ornaments, presents in the last 10 days).
+  - Birthday (`settings.json` `"birthday": "MM-DD"`): a three-tier pink and cream cake with sprinkles and three flickering candles all month; balloons, confetti and "Happy Birthday, <trainer>!" on the day.
 - **One Pokémon per agent:**
   - **Sprite:** from PMD SpriteCollab sheets, pixel-doubled (taller than 64 px: 1x), feet on the ground line, in a 128 px column.
   - **Name tag:** 18 px under the feet, in a square-cornered navy box (`#101a3ed9`) with a light blue border (`#8aa4e8aa`). It holds a 4 px status square and the tab or space name.

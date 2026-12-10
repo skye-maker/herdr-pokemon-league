@@ -6,7 +6,8 @@
 //     "features": { "weather": false },
 //     "spaceLooks": { "Personal": "moss", "*": "graphite" },
 //     "weatherPlace": "Chicago",
-//     "ffmpeg": "/opt/homebrew/bin/ffmpeg"
+//     "ffmpeg": "/opt/homebrew/bin/ffmpeg",
+//     "birthday": "06-14"
 //   }
 import { appHome } from "herdr";
 import * as fs from "fs/promises";
@@ -34,6 +35,7 @@ export const CONFIG = {
   spaceLooks: {}, // space name -> theme (graphite, ink, moss, paper, or a themes/ file); "*" = every other space
   weatherPlace: "", // "" = guess from your internet connection
   ffmpeg: "", // path to ffmpeg if it isn't on Herdr's PATH (needed for cries and game jingles)
+  birthday: "", // "MM-DD": a tiered cake all that month, confetti and a banner on the day
 };
 
 // Read settings.json once; fills FEATURES and CONFIG in place (every copy of the mod shares them).

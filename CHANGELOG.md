@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.0 (2026-12-10)
+
+- Holiday decorations go up 30 days ahead (at most two holidays at once).
+- Christmas tree with a star and blinking ornaments; presents in the last 10 days.
+- Hanukkah menorah shows unlit until the first night.
+- Birthday month: set `"birthday": "MM-DD"` in settings.json for a tiered cake all month, and balloons, confetti and a banner on the day.
+- Big-framed Pokémon are sized to stand with the rest.
+
 ## 1.0.0 (2026-12-10)
 
 First release of herdr-pokemon-league, built on herdr-pokemon-agents 0.2.0 by mathieucroset.
