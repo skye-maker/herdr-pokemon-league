@@ -1,0 +1,112 @@
+# Pokémon League
+
+A strip along the bottom of the Herdr window where every agent is a pixel-art Pokémon (#1 to #493) walking through a pixel-art scene. Agents earn levels for finished turns and evolve. They can be shiny, faint when their program exits, and wait in a PC Box when their agent closes. A Pokédex dialog holds a trainer card with gym badges, the Elite Four and a Hall of Fame. Two companion mods put each agent's Pokémon in the Agents sidebar and on notifications.
+
+![Pokémon League](preview.png)
+
+## What you see
+
+- **The strip** (`pokemon-agents`, `mod.json` `{ "place": "bottom", "size": 112 }`), full width, 112 px tall by default.
+  - **The scene** is pixel art on a 2 px grid, chosen by the local calendar day from 14 scenes in a fixed order: night, meadow, beach, sunset, snow, desert, cave, underwater, autumn, city, blossom, volcano, forest, space.
+  - **The sky** is 6 flat color bands, with 4 px checkerboard dither seams between them.
+  - **Hills** are 4 px columns with a lighter 2 px rim.
+  - **The ground** starts 22 px above the bottom: a 3 px lighter edge line, then the ground color with darker and lighter 2 px specks.
+  - **Each scene's extras:** stars and a moon, a sun and drifting clouds, sea waves, snowy pines, cacti, stalactites with glowing crystals, kelp and bubbles, round-canopy trees with dark outlines, lit city windows, a volcano with lava cracks, fireflies, and a ringed planet.
+- **Light:** a translucent color wash by the clock.
+  - 5 to 8: `#ffb07a` at 16 %
+  - 8 to 16: none
+  - 16 to 18: `#ff9a3a` at 14 %
+  - 18 to 20: `#5a3a98` at 28 %
+  - 20 to 5: `#0a1030` at 45 %, plus twinkling stars
+  - Scenes that are already dark get 12 to 15 %.
+- **Weather:** tiled 128 px animated GIFs for rain and snow, a white flash for storms, and drifting translucent bands for fog. Cave, space and underwater scenes get no weather.
+- **Holidays:** decorations over the scene, plus a "Happy ___" pill at the top left on the day itself.
+  - New Year (fireworks and confetti), Lunar New Year (lanterns), Valentine's (hearts), Feb 27 Pokémon Day (Poké Balls).
+  - St. Patrick's (shamrocks and gold), Easter (eggs, date computed), July 4 (fireworks), Halloween week (pumpkins and bats).
+  - Thanksgiving (pumpkins and leaves), December 1 to 26 (light string and snow, presents from the 15th), Hanukkah (blue lights and a menorah lit to the night).
+- **One Pokémon per agent:**
+  - **Sprite:** from PMD SpriteCollab sheets, pixel-doubled (taller than 64 px: 1x), feet on the ground line, in a 128 px column.
+  - **Name tag:** 18 px under the feet, in a square-cornered navy box (`#101a3ed9`) with a light blue border (`#8aa4e8aa`). It holds a 4 px status square and the tab or space name.
+  - **Hover:** the tag shows `★ Name Lv N · tag`.
+  - **Shiny:** 4 pixel sparkles (`#fff6a8`) blink around the sprite.
+  - **Champion:** a pixel crown sits in every tag.
+- **Wild Pokémon:** walks around with a green tag, "Wild Pidgey" (legendaries: purple, "Legendary Mewtwo").
+- **The Pokédex** (dialog, 660 x 560, navy `#0c1430`), from top to bottom:
+  - the trainer card: name, tasks, evolutions, catches, streak, 8 badge images (faded until earned), and the Elite Four row of type badges plus CHAMPION. It's gold when you're Champion, with the Johto row added.
+  - Your Team (icon, `Name Lv N`, tag)
+  - the PC Box
+  - a grid of every Pokémon seen, with count and ★
+- **Weekly wrap-up** (dialog, 560 x 520): a Mon to Fri bar chart of finished turns; evolutions, catches, new badges and streak; the team with levels gained this week.
+- **Hall of Fame** (dialog, 600 x 460, gold `#ffd24a` border): the team when you became Champion.
+- **`pokemon-sidebar`:** Herdr's Agents list, with a 20 px square icon of each agent's Pokémon in place of the program icon.
+- **`pokemon-toast`:** notifications in the same navy box with a 2 px light blue border. Toasts about an agent show its Pokémon at 36 px and title `★ Name (Lv N): <Herdr's title>`.
+
+## How it behaves
+
+- **Statuses:**
+  - Working: walks at 70 px/s.
+  - Idle: strolls at 32 px/s, pausing 4 to 12 s.
+  - Idle 3 or more minutes (tab unchanged): sleeps, with a "zZ" bubble.
+  - Blocked: stops, with a pulsing red "!".
+  - Done (finished unseen): green check, and its cry plays.
+  - Blocked also plays the cry 1.25x faster and twice.
+- **Clicks:**
+  - Click a Pokémon: `pane.focus`.
+  - Right-click: the picker dialog, which searches by name or number.
+  - Click the wild one: a Poké Ball wobbles for 1.8 s, then a "Gotcha!" toast; it goes to the PC Box.
+  - Click a fainted one: heal it.
+  - Click a toast: run its action.
+- **Spotlight:** the focused agent's Pokémon hops 4 px (700 ms), gets a yellow shadow and is drawn last.
+- **Friendship:** two resting (idle or asleep) Pokémon from the same space, within 110 px, turn to face each other, and a pixel heart bobs between them.
+- **Levels:** level = 5 + finished turns (max 100). A turn counts when a status goes from working to idle or done, and from herdr-core's own turn counter, so turns missed while the strip wasn't running still count.
+- **Evolution:** on a level-up, if the Pokémon has an evolution at or below its new level, it becomes it. Branches are picked by a hash of the pane. You get a toast and the evolution jingle.
+- **PC Box:** a pane that's been gone for 2 minutes, at least 2 minutes after the strip started, moves its `{id, xp, shiny, space}` into the box. A new agent takes the box Pokémon from its own space first, else the highest XP. In the Pokédex, click a team member then a box Pokémon to swap them.
+- **Shiny:** 1 in 100 new agents (by pane hash), 1 in 50 after Champion.
+- **Wild Pokémon:** once a day it appears at a hashed time between 9:00 and 16:00, with a toast and its cry, and stays until it's caught or the day ends. Legendaries never come from assignment. Crossing 250, 500 or 1,000 total turns (then every +500) makes the next wild one a legendary not yet caught.
+- **Badges:**
+  - Kanto: Boulder (first turn), Cascade (100), Thunder (first evolution), Rainbow (first catch), Soul (own a shiny), Marsh (10-workday streak), Volcano (500), Earth (1,000).
+  - Elite Four, after all 8: Lorelei (20-workday streak), Bruno (2,000), Agatha (10 evolutions), Lance (3 legendaries).
+  - Then Champion: the Hall of Fame opens with its music.
+  - New Game+ Johto: Zephyr 1,250, Hive 25 evolutions, Plain 10 catches, Fog 3 shinies, Storm 30-workday streak, Mineral 2,500, Glacier 100 seen, Rising 3,000.
+  - Streaks count weekdays only.
+- **Fainted:** a pane whose agent ran a non-shell program and now has only the shell in front shows its Pokémon asleep at 45 % opacity, with "fainted · click to heal". Healing plays the Pokémon Center jingle and sends the restart command: `hermes --resume <session>`, `claude --continue` or `codex resume --last`.
+- **Wrap-up:** opens on Friday at or after 15:00, once per week. The weekly counters reset on Monday.
+- **Space looks:** while a space is shown, `app.theme` is set from `settings.json` `spaceLooks`.
+
+## Built from
+
+- **`pokemon-agents`:**
+  - `main.js`: the view, with props `{ picker | dex | wrap | hof }` for the dialogs. A 250 ms tick handles movement, XP, the box, wild Pokémon, fainting and milestones.
+  - `sprites.js`: PMD sheets into GIFs, via ImageMagick.
+  - `cries.js`: PokeAPI cries, from OGG to MP3 with ffmpeg `loudnorm=I=-30`.
+  - `art.js`: badges, type art, square icons and the Diamond & Pearl jingles, downloaded on first use.
+  - `extras.js`: legendaries, time of day, weather from wttr.in `?format=j1`, and the badge tables.
+  - `features.js`: switches, plus `settings.json` overrides.
+  - `names.js`, `types.js` and `evolutions.js`: built from PokeAPI's CSVs.
+  - Scenery is drawn with `window.paint_path` and `PathBuilder` pixel runs, which are memoized.
+- **`herdr` calls:** `agents`, `terminals`, `panes`, `spaces`, `shared`/`setShared`, `notify`, `openOverlay`, `run("pane.focus" | "app.theme")`, `playSound`, `exec` (`curl`, `magick`, `ffmpeg`, `ps`, `hc send`), `nextCommand` (`pick`, `dex`, `wrap`, `hof`).
+- **Shared state:**
+  - `pokemon-agents` (picks), `-xp`, `-shiny`, `-box`, `-dex`, `-trainer`, `-wild`, `-turns`, `-weather`
+  - read by the other mods: `-ids`, `-types`, `-panes`
+- **`pokemon-sidebar`:** a clone of shipped `agents`; `icon()` prefers `data/pokemon-agents/icons-sq/<id>.png`.
+- **`pokemon-toast`:** the layout root's `"toast"`; it looks the agent up by `action.args.pane`.
+
+## Watch out
+
+- Renders are time-boxed. Memoize scenery geometry, or a cold `herdr-app check` can report `interrupted`. Guard network calls and timers in `init` with `checking()`.
+- `.loop()` motion is there-and-back only. Falling rain and snow are therefore GIFs, not loops.
+- Herdr drops an agent from `agents()` when its program exits. Fainted Pokémon are pseudo-agents built from `panes()` plus remembered tab and space info.
+- Mods can't import across mod folders. The companion mods read shared state and the data folder.
+- `toLocaleDateString` options are ignored, so format dates by hand.
+- Very short sounds get louder under `loudnorm`; use a plain `volume` filter for them.
+- Gen 4 types only (no Fairy). Pokémon #1 to #493 only.
+
+## Done when
+
+- `herdr-app check` passes for all three mods.
+- A strip shows one walking Pokémon per agent over a scene that changes with the date.
+- An agent that finishes a turn gains a level (hover shows `Lv 6`). With `XP_PER_TURN` raised, a Pokémon evolves, with a toast.
+- Closing an agent and opening a new one in the same space brings its Pokémon back from the PC Box at the same level.
+- `pokemon-agents.dex` opens the Pokédex with the trainer card and badge images. `pokemon-agents.wrap` opens the wrap-up. `pokemon-agents.hof` opens the Hall of Fame.
+- Exiting an agent's program shows it fainted; clicking it restarts the agent.
+- With the companion mods in the layout, the sidebar shows Pokémon icons, and a finished agent's toast shows its Pokémon and level.
