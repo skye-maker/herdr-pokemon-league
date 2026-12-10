@@ -15,16 +15,17 @@ import { spaces, machines, panes, run, openOverlay, exec, hc, theme, shared, set
 //   "spaceBadges": { "work": "Stone" }        badge name, or PokeAPI number 1-24 (Kanto 1-8, Johto 9-16, Hoenn 17-24)
 //   "spaceTowns":  { "work": "Littleroot Town" }
 //   "pcNames":     { "This computer": "Player's PC", "hd1": "Bill's PC" }
-// Badge numbers are PokeAPI's: Kanto 1-8, Johto 9-16, Hoenn 17-24. Spaces get Hoenn's first (Emerald).
+// Badge numbers are PokeAPI's: Kanto 1-8, Johto 9-16, Hoenn 17-24. A space shows its town's gym badge (Emerald).
 const BADGE_NAMES = ["Boulder", "Cascade", "Thunder", "Rainbow", "Soul", "Marsh", "Volcano", "Earth", "Zephyr", "Hive", "Plain", "Fog", "Storm", "Mineral", "Glacier", "Rising",
   "Stone", "Knuckle", "Dynamo", "Heat", "Balance", "Feather", "Mind", "Rain"];
-const BADGE_ORDER = [17, 18, 19, 20, 21, 22, 23, 24, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16];
-// Hoenn's towns, ordered so spaces next to each other get very different colours
-// (sea blue, autumn orange, leaf green, ocean purple, sandstone...).
-const TOWNS = ["Slateport City", "Fallarbor Town", "Fortree City", "Pacifidlog Town", "Rustboro City", "Lavaridge Town",
-  "Mauville City", "Dewford Town", "Petalburg City", "Sootopolis City", "Mossdeep City", "Littleroot Town", "Lilycove City",
-  "Verdanturf Town", "Oldale Town", "Ever Grande City"];
-const TOWN_ORDER = 2; // bump to hand towns out again when the order changes
+const BADGE_ORDER = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]; // for towns without a Hoenn gym
+// Hoenn's eight gym towns first, each with the badge its gym gives (PokeAPI numbers), ordered so
+// spaces next to each other get very different colours; then the towns without a gym.
+const GYMS = { "Mauville City": 19, "Dewford Town": 18, "Fortree City": 22, "Sootopolis City": 24,
+  "Rustboro City": 17, "Lavaridge Town": 20, "Petalburg City": 21, "Mossdeep City": 23 };
+const TOWNS = [...Object.keys(GYMS), "Slateport City", "Fallarbor Town", "Pacifidlog Town", "Lilycove City",
+  "Littleroot Town", "Verdanturf Town", "Oldale Town", "Ever Grande City"];
+const TOWN_ORDER = 3; // bump to hand towns out again when the order changes
 const PCS = ["Bill's PC", "Lanette's PC", "Bebe's PC", "Celio's PC", "Amanita's PC"];
 const DRESS = "pokemon-spaces"; // shared: { region, badges: { <space id>: badge no }, towns: { <space id>: name } }
 // pokemon-agents reads settings.json and shares it (a mod can only read its own data folder).
@@ -36,7 +37,7 @@ const badgeNo = (v) => (typeof v === "number" ? v : BADGE_NAMES.findIndex((b) =>
 function dress(sp) {
   let saved = shared(DRESS) ?? {};
   if (saved.region !== "hoenn") saved = {}; // made before the Hoenn switch: hand them out again
-  else if (saved.townOrder !== TOWN_ORDER) saved = { ...saved, towns: {} }; // new town order: keep badges, new towns
+  else if (saved.townOrder !== TOWN_ORDER) saved = { region: "hoenn" }; // new town order: hand towns (and spare badges) out again
   const badges = { ...(saved.badges ?? {}) }, towns = { ...(saved.towns ?? {}) };
   const ids = new Set(sp.map((s) => s.id));
   let changed = false;
@@ -56,7 +57,8 @@ function dress(sp) {
   if (changed || saved.region !== "hoenn" || saved.townOrder !== TOWN_ORDER) setShared(DRESS, { region: "hoenn", townOrder: TOWN_ORDER, badges, towns });
   return { badges, towns };
 }
-const spaceBadge = (w, d) => badgeNo(settings().spaceBadges?.[w.name] ?? 0) || d.badges[w.id] || 17;
+// The badge of the space's town's gym; a town without a gym keeps a badge from the other regions.
+const spaceBadge = (w, d) => badgeNo(settings().spaceBadges?.[w.name] ?? 0) || GYMS[spaceTown(w, d)] || d.badges[w.id] || 1;
 const spaceTown = (w, d) => settings().spaceTowns?.[w.name] ?? d.towns[w.id] ?? "";
 function pcName(m, all) {
   const own = settings().pcNames?.[m ?? "This computer"];

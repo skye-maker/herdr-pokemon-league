@@ -15,7 +15,7 @@ Built on [mathieucroset/herdr-pokemon-agents](https://github.com/mathieucroset/h
 | `mods/pokemon-toast` | Notifications that show the agent's Pokémon and level | Optional |
 | `mods/pokemon-chrome` | The sidebar's top and bottom: your trainer (Brendan or May from Emerald) with your badge count, click for the Pokédex; Options and Add PC with Hoenn item icons | Optional |
 | `mods/pokemon-status` | The bottom status bar: Player's PC, "6 Pokémon", a Poké Ball when one needs you | Optional |
-| `mods/pokemon-spaces` | Herdr's Spaces list: a Hoenn gym badge per space (its Emerald town in the tooltip; `"showTowns": true` puts it under the name), a blinking Poké Ball "!" when an agent there needs you, and computers named as PCs | Optional |
+| `mods/pokemon-spaces` | Herdr's Spaces list: its Emerald gym town's badge (the town in the tooltip; `"showTowns": true` puts it under the name), a blinking Poké Ball "!" when an agent there needs you, and computers named as PCs | Optional |
 
 ### Features
 
@@ -93,7 +93,7 @@ Your choices go in `~/.config/herdr-app/data/pokemon-agents/settings.json`, so u
 - `spaceLooks`: give each space its own theme while it's shown; `"*"` covers the rest.
 - `weatherPlace`: a city for the weather. If it's empty, wttr.in guesses from your connection.
 - `ffmpeg`: where ffmpeg is, if Herdr can't find it on its own.
-- `spaceBadges`, `spaceTowns`, `pcNames` (pokemon-spaces): by space or computer name. Without them, spaces get Hoenn badges in Emerald's order (Stone, Knuckle...) and Hoenn towns picked so neighbouring spaces look different (Slateport, Fallarbor, Fortree...); Kanto, Johto and Sinnoh towns and badges work by name too, this computer is Player's PC and others are Bill's PC, Lanette's PC and so on.
+- `spaceBadges`, `spaceTowns`, `pcNames` (pokemon-spaces): by space or computer name. Without them, spaces get Hoenn's gym towns, picked so neighbouring spaces look different (Mauville, Dewford, Fortree...), and each shows its town's gym badge (Dynamo, Knuckle, Feather...); a space whose town has no gym gets a Kanto or Johto badge; Kanto, Johto and Sinnoh towns and badges work by name too, this computer is Player's PC and others are Bill's PC, Lanette's PC and so on.
 - `trainerSprite`: `brendan` or `may`, for the sidebar header.
 - `emeraldMenus`: `false` drops the cream Emerald menu boxes and ▶ cursor for plain titles.
 - `hpCompactAt`: for Hermes agents, the context % at which they compact (Hermes' `compression.threshold`, 50 by default); HP runs out there. Claude Code and Codex report their own.
