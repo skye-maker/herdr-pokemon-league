@@ -28,6 +28,7 @@ export const FEATURES = {
   wrapup: true, // Friday from 3pm the weekly wrap-up opens once (pokemon-agents.wrap)
   fainted: true, // an agent whose program exited faints; click it to restart it
   spotlight: true, // the agent you're in hops in front of the others
+  townBackdrops: true, // the chat panes show the space's town from the games (needs pokemon-spaces or spaceTowns)
 };
 
 export const CONFIG = {
@@ -36,6 +37,8 @@ export const CONFIG = {
   weatherPlace: "", // "" = guess from your internet connection
   ffmpeg: "", // path to ffmpeg if it isn't on Herdr's PATH (needed for cries and game jingles)
   birthday: "", // "MM-DD": a tiered cake all that month, confetti and a banner on the day
+  spaceTowns: {}, // space name -> town (e.g. "Pallet Town"); pokemon-spaces shows it and the chat panes show its map
+  townOpacity: 0.72, // how solid the chat's background stays over the town map (1 = hides it)
 };
 
 // Read settings.json once; fills FEATURES and CONFIG in place (every copy of the mod shares them).

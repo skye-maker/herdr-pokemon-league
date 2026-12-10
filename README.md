@@ -13,7 +13,7 @@ Built on [mathieucroset/herdr-pokemon-agents](https://github.com/mathieucroset/h
 | `mods/pokemon-agents` | The strip, Pokédex, trainer card, wrap-up and every feature below | Yes |
 | `mods/pokemon-sidebar` | Herdr's Agents list, with each agent's Pokémon as its icon | Optional |
 | `mods/pokemon-toast` | Notifications that show the agent's Pokémon and level | Optional |
-| `mods/pokemon-spaces` | Herdr's Spaces list: a gym badge per space, town names, a blinking Poké Ball "!" when an agent there needs you, and computers named as PCs | Optional |
+| `mods/pokemon-spaces` | Herdr's Spaces list: a Hoenn gym badge per space, Hoenn town names (Emerald), a blinking Poké Ball "!" when an agent there needs you, and computers named as PCs | Optional |
 
 ### Features
 
@@ -28,6 +28,7 @@ Built on [mathieucroset/herdr-pokemon-agents](https://github.com/mathieucroset/h
 - **Friday wrap-up:** your week in one dialog, opened once on Friday from 3pm.
 - **Fainted agents:** when an agent's program exits, its Pokémon faints. Click it to heal it at the Pokémon Center: Claude Code, Codex and Hermes restart where they left off.
 - **The world:** 14 pixel-art scenes that rotate daily, the light follows the clock, live weather (rain, snow, fog, storms), and holiday decorations that go up a month ahead (New Year, Lunar New Year, Valentine's, Pokémon Day, St. Patrick's, Easter, July 4, Halloween, Thanksgiving, Hanukkah with a menorah, Christmas with a tree). Set your birthday and a tiered cake stands on the strip all that month.
+- **Town backdrops:** with `pokemon-spaces`, the chat panes show the space's town from Pokémon Emerald, faded behind the text, and change when you switch spaces.
 - **Friendship:** two resting Pokémon from the same space turn to each other, and a heart floats between them.
 - **Sounds:** cries when an agent finishes or needs you, plus jingles for level-ups, evolutions, catches, badges, the Elite Four, the Hall of Fame and healing.
 
@@ -71,8 +72,9 @@ Your choices go in `~/.config/herdr-app/data/pokemon-agents/settings.json`, so u
   "weatherPlace": "Chicago",
   "ffmpeg": "/opt/homebrew/bin/ffmpeg",
   "birthday": "06-14",
-  "spaceBadges": { "work": "Boulder" },
-  "spaceTowns": { "work": "Pallet Town" },
+  "spaceBadges": { "work": "Stone" },
+  "spaceTowns": { "work": "Littleroot Town" },
+  "townOpacity": 0.72,
   "pcNames": { "This computer": "Player's PC", "devbox": "Bill's PC" }
 }
 ```
@@ -82,7 +84,8 @@ Your choices go in `~/.config/herdr-app/data/pokemon-agents/settings.json`, so u
 - `spaceLooks`: give each space its own theme while it's shown; `"*"` covers the rest.
 - `weatherPlace`: a city for the weather. If it's empty, wttr.in guesses from your connection.
 - `ffmpeg`: where ffmpeg is, if Herdr can't find it on its own.
-- `spaceBadges`, `spaceTowns`, `pcNames` (pokemon-spaces): by space or computer name. Without them, spaces get badges and towns in order (Boulder, Cascade... / Pallet Town, Viridian City...), this computer is Player's PC and others are Bill's PC, Lanette's PC and so on.
+- `spaceBadges`, `spaceTowns`, `pcNames` (pokemon-spaces): by space or computer name. Without them, spaces get Hoenn badges and towns in Emerald's order (Stone, Knuckle... / Littleroot Town, Oldale Town...); Kanto, Johto and Sinnoh towns and badges work by name too, this computer is Player's PC and others are Bill's PC, Lanette's PC and so on.
+- `townOpacity`: how solid the chat's own background stays over the town (0.72 default; 1 hides the town; turn it off with `"features": { "townBackdrops": false }`).
 - `birthday`: `MM-DD`. A tiered cake shows all that month, with balloons, confetti and a banner on the day.
 
 The mod plays its own sounds for "needs you" and "finished". To avoid hearing Herdr's sound as well, point Herdr's at the bundled silent file in `~/.config/herdr-app/settings.json`:

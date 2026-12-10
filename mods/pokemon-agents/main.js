@@ -12,6 +12,7 @@ import { LEGENDS, nextLegendAfter, dayKey, fetchWeather, skyFx, BADGES, ELITE_FO
 import { TYPES } from "./types.js";
 import * as fsp from "fs/promises";
 import { EVOLVES } from "./evolutions.js";
+import { applyTownBackdrop } from "./towns.js";
 import { FEATURES, CONFIG, loadSettings, FORCE_SHINY, XP_PER_TURN, PREVIEW_TAGS } from "./features.js";
 import { ensureArt, sqIcon, badgeArt, typeArt } from "./art.js";
 
@@ -1289,6 +1290,7 @@ export default class PokemonAgents extends View {
     }
     for (const id of new Set(Object.values(ids))) if (!obj(DEX_KEY)[id]) this.meet(id, false);
     this.applySpaceLook();
+    if (FEATURES.townBackdrops && !checking()) imageMagick().then((m) => applyTownBackdrop(m)).catch(() => null);
     // Tell other mods (the sidebar's agent list) who is which Pokémon.
     const idsKey = JSON.stringify([ids, FEATURES.levels ? obj(XP_KEY) : 0, obj(SHINY_KEY)]);
     if (idsKey !== this.idsKey) {

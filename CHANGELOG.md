@@ -7,7 +7,8 @@
 - Hanukkah menorah shows unlit until the first night.
 - Birthday month: set `"birthday": "MM-DD"` in settings.json for a tiered cake all month, and balloons, confetti and a banner on the day.
 - Big-framed Pokémon are sized to stand with the rest.
-- New optional mod `pokemon-spaces`: gym badge tiles, town names, a Poké Ball "!" when an agent needs you, and PC names for computers.
+- New optional mod `pokemon-spaces`: Hoenn gym badge tiles, Hoenn town names, a Poké Ball "!" when an agent needs you, and PC names for computers.
+- Town backdrops: chat panes show the space's town from Pokémon Emerald.
 
 ## 1.0.0 (2026-12-10)
 

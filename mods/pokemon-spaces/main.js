@@ -12,16 +12,19 @@ import { spaces, machines, panes, run, openOverlay, exec, hc, theme, shared, set
 
 // ---- Pokémon dressing -------------------------------------------------------------
 // Your choices, from ~/.config/herdr-app/data/pokemon-agents/settings.json (all optional):
-//   "spaceBadges": { "work": "Boulder" }      badge name or number 1-16 (Kanto 1-8, Johto 9-16)
-//   "spaceTowns":  { "work": "Pallet Town" }
+//   "spaceBadges": { "work": "Stone" }        badge name, or PokeAPI number 1-24 (Kanto 1-8, Johto 9-16, Hoenn 17-24)
+//   "spaceTowns":  { "work": "Littleroot Town" }
 //   "pcNames":     { "This computer": "Player's PC", "hd1": "Bill's PC" }
-const BADGE_NAMES = ["Boulder", "Cascade", "Thunder", "Rainbow", "Soul", "Marsh", "Volcano", "Earth", "Zephyr", "Hive", "Plain", "Fog", "Storm", "Mineral", "Glacier", "Rising"];
-const TOWNS = ["Pallet Town", "Viridian City", "Pewter City", "Cerulean City", "Vermilion City", "Lavender Town", "Celadon City", "Fuchsia City",
-  "Saffron City", "Cinnabar Island", "New Bark Town", "Cherrygrove City", "Violet City", "Azalea Town", "Goldenrod City", "Ecruteak City",
-  "Olivine City", "Mahogany Town", "Blackthorn City", "Littleroot Town", "Petalburg City", "Rustboro City", "Slateport City", "Mauville City",
-  "Lilycove City", "Sootopolis City", "Twinleaf Town", "Jubilife City", "Eterna City", "Hearthome City", "Canalave City", "Snowpoint City"];
+// Badge numbers are PokeAPI's: Kanto 1-8, Johto 9-16, Hoenn 17-24. Spaces get Hoenn's first (Emerald).
+const BADGE_NAMES = ["Boulder", "Cascade", "Thunder", "Rainbow", "Soul", "Marsh", "Volcano", "Earth", "Zephyr", "Hive", "Plain", "Fog", "Storm", "Mineral", "Glacier", "Rising",
+  "Stone", "Knuckle", "Dynamo", "Heat", "Balance", "Feather", "Mind", "Rain"];
+const BADGE_ORDER = [17, 18, 19, 20, 21, 22, 23, 24, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16];
+// Hoenn, in the order you reach them in Emerald.
+const TOWNS = ["Littleroot Town", "Oldale Town", "Petalburg City", "Rustboro City", "Dewford Town", "Slateport City", "Mauville City",
+  "Verdanturf Town", "Fallarbor Town", "Lavaridge Town", "Fortree City", "Lilycove City", "Mossdeep City", "Sootopolis City",
+  "Pacifidlog Town", "Ever Grande City"];
 const PCS = ["Bill's PC", "Lanette's PC", "Bebe's PC", "Celio's PC", "Amanita's PC"];
-const DRESS = "pokemon-spaces"; // shared: { badges: { <space id>: n }, towns: { <space id>: name } }
+const DRESS = "pokemon-spaces"; // shared: { region, badges: { <space id>: badge no }, towns: { <space id>: name } }
 // pokemon-agents reads settings.json and shares it (a mod can only read its own data folder).
 const settings = () => shared("pokemon-agents-settings") ?? {};
 
@@ -29,7 +32,8 @@ const badgeNo = (v) => (typeof v === "number" ? v : BADGE_NAMES.findIndex((b) =>
 
 // Gives every space a badge and a town the first time it's seen (lowest unused), kept by id.
 function dress(sp) {
-  const saved = shared(DRESS) ?? {};
+  let saved = shared(DRESS) ?? {};
+  if (saved.region !== "hoenn") saved = {}; // made before the Hoenn switch: hand them out again
   const badges = { ...(saved.badges ?? {}) }, towns = { ...(saved.towns ?? {}) };
   const ids = new Set(sp.map((s) => s.id));
   let changed = false;
@@ -37,7 +41,7 @@ function dress(sp) {
   for (const s of sp) {
     if (!badges[s.id]) {
       const used = new Set(Object.values(badges));
-      badges[s.id] = Array.from({ length: 16 }, (_, i) => i + 1).find((n) => !used.has(n)) ?? (Object.keys(badges).length % 16) + 1;
+      badges[s.id] = BADGE_ORDER.find((n) => !used.has(n)) ?? BADGE_ORDER[Object.keys(badges).length % BADGE_ORDER.length];
       changed = true;
     }
     if (!towns[s.id]) {
@@ -46,10 +50,10 @@ function dress(sp) {
       changed = true;
     }
   }
-  if (changed) setShared(DRESS, { badges, towns });
+  if (changed || saved.region !== "hoenn") setShared(DRESS, { region: "hoenn", badges, towns });
   return { badges, towns };
 }
-const spaceBadge = (w, d) => badgeNo(settings().spaceBadges?.[w.name] ?? 0) || d.badges[w.id] || 1;
+const spaceBadge = (w, d) => badgeNo(settings().spaceBadges?.[w.name] ?? 0) || d.badges[w.id] || 17;
 const spaceTown = (w, d) => settings().spaceTowns?.[w.name] ?? d.towns[w.id] ?? "";
 function pcName(m, all) {
   const own = settings().pcNames?.[m ?? "This computer"];
