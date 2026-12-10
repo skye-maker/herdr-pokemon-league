@@ -11,8 +11,10 @@ Built on [mathieucroset/herdr-pokemon-agents](https://github.com/mathieucroset/h
 | Folder | What it is | Needed? |
 |---|---|---|
 | `mods/pokemon-agents` | The strip, Pokédex, trainer card, wrap-up and every feature below | Yes |
-| `mods/pokemon-sidebar` | Herdr's Agents list, with each agent's Pokémon as its icon | Optional |
+| `mods/pokemon-sidebar` | Herdr's Agents list as your party: each agent's Pokémon as its icon, an HP bar for how much context it has left, and Battling / Resting / Won! / Needs you! | Optional |
 | `mods/pokemon-toast` | Notifications that show the agent's Pokémon and level | Optional |
+| `mods/pokemon-chrome` | The sidebar's top and bottom: your trainer (Brendan or May from Emerald) with your badge count, click for the Pokédex; Options and Add PC with Hoenn item icons | Optional |
+| `mods/pokemon-status` | The bottom status bar: Player's PC, "6 Pokémon", a Poké Ball when one needs you | Optional |
 | `mods/pokemon-spaces` | Herdr's Spaces list: a Hoenn gym badge per space, Hoenn town names (Emerald), a blinking Poké Ball "!" when an agent there needs you, and computers named as PCs | Optional |
 
 ### Features
@@ -39,7 +41,7 @@ Ask your agent: *"add the Herdr mods at github.com/skye-maker/herdr-pokemon-leag
 ```sh
 git clone https://github.com/skye-maker/herdr-pokemon-league
 cp -r herdr-pokemon-league/mods/* ~/.config/herdr-app/mods/
-for m in pokemon-agents pokemon-sidebar pokemon-toast pokemon-spaces; do herdr-app check ~/.config/herdr-app/mods/$m; done
+for m in pokemon-agents pokemon-sidebar pokemon-toast pokemon-spaces pokemon-chrome pokemon-status; do herdr-app check ~/.config/herdr-app/mods/$m; done
 ```
 
 `pokemon-agents` places itself at the bottom of the window. If you replace an older `pokemon-agents` install, your Pokémon picks carry over.
@@ -49,6 +51,10 @@ The optional mods go in your own layout. Clone a shipped one first (`herdr-app d
 - **Sidebar icons:** change the `agents` block's `"mod": "agents"` to `"mod": "pokemon-sidebar"`.
 - **Pokémon notifications:** add `"toast": "pokemon-toast"` to the layout's root node.
 - **Pokémon spaces:** change the `spaces` block's `"mod": "spaces"` to `"mod": "pokemon-spaces"`.
+- **Trainer header and Options / Add PC:** change both `"mod": "workspace-chrome"` blocks (`brand` and `sidebar-footer`) to `"mod": "pokemon-chrome"`.
+- **Status bar:** change the `status` block's `"mod": "workspace-status"` to `"mod": "pokemon-status"`.
+
+The Emerald menu boxes use the Press Start 2P font (OFL, in `mods/pokemon-chrome/fonts`); Herdr loads it at start, so restart Herdr once after installing.
 
 Keys: merge [keys.json](keys.json) into `~/.config/herdr-app/keys.json`.
 
@@ -75,6 +81,9 @@ Your choices go in `~/.config/herdr-app/data/pokemon-agents/settings.json`, so u
   "spaceBadges": { "work": "Stone" },
   "spaceTowns": { "work": "Littleroot Town" },
   "townOpacity": 0.72,
+  "trainerSprite": "brendan",
+  "emeraldMenus": true,
+  "hpCompactAt": 50,
   "pcNames": { "This computer": "Player's PC", "devbox": "Bill's PC" }
 }
 ```
@@ -85,6 +94,9 @@ Your choices go in `~/.config/herdr-app/data/pokemon-agents/settings.json`, so u
 - `weatherPlace`: a city for the weather. If it's empty, wttr.in guesses from your connection.
 - `ffmpeg`: where ffmpeg is, if Herdr can't find it on its own.
 - `spaceBadges`, `spaceTowns`, `pcNames` (pokemon-spaces): by space or computer name. Without them, spaces get Hoenn badges and towns in Emerald's order (Stone, Knuckle... / Littleroot Town, Oldale Town...); Kanto, Johto and Sinnoh towns and badges work by name too, this computer is Player's PC and others are Bill's PC, Lanette's PC and so on.
+- `trainerSprite`: `brendan` or `may`, for the sidebar header.
+- `emeraldMenus`: `false` drops the cream Emerald menu boxes and ▶ cursor for plain titles.
+- `hpCompactAt`: for Hermes agents, the context % at which they compact (Hermes' `compression.threshold`, 50 by default); HP runs out there. Claude Code and Codex report their own.
 - `townOpacity`: how solid the chat's own background stays over the town (0.72 default; 1 hides the town; turn it off with `"features": { "townBackdrops": false }`).
 - `birthday`: `MM-DD`. A tiered cake shows all that month, with balloons, confetti and a banner on the day.
 

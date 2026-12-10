@@ -50,8 +50,8 @@ export function loadSettings() {
       if (s && typeof s === "object") {
         for (const [k, v] of Object.entries(s.features ?? {})) if (k in FEATURES) FEATURES[k] = !!v;
         for (const k of Object.keys(CONFIG)) if (s[k] !== undefined) CONFIG[k] = s[k];
-        // the pokemon-spaces mod reads its part of the file from here
-        const forSpaces = { spaceBadges: s.spaceBadges, spaceTowns: s.spaceTowns, pcNames: s.pcNames };
+        // pokemon-spaces, pokemon-chrome, pokemon-sidebar and pokemon-status read their part of the file from here
+        const forSpaces = { spaceBadges: s.spaceBadges, spaceTowns: s.spaceTowns, pcNames: s.pcNames, trainerName: s.trainerName, trainerSprite: s.trainerSprite, emeraldMenus: s.emeraldMenus };
         if (JSON.stringify(shared("pokemon-agents-settings") ?? {}) !== JSON.stringify(forSpaces)) setShared("pokemon-agents-settings", forSpaces);
       }
     } catch {}

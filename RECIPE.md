@@ -41,6 +41,9 @@ A strip along the bottom of the Herdr window where every agent is a pixel-art Po
 - **Hall of Fame** (dialog, 600 x 460, gold `#ffd24a` border): the team when you became Champion.
 - **`pokemon-sidebar`:** Herdr's Agents list, with a 20 px square icon of each agent's Pokémon in place of the program icon.
 - **`pokemon-spaces`:** a clone of the shipped `spaces` mod. Each space's letter tile becomes a gym badge (PokeAPI badge art from pokemon-agents' data folder, Hoenn 17-24 first, then Kanto and Johto; assigned by space id, overridable by name), the row grows to 38 px for a town subtitle (Hoenn towns in Emerald's order), a 12x12 pixel Poké Ball with a yellow "!" blinks at the row's right while the space's status is `blocked`, and machine headers read Player's PC / Bill's PC / Lanette's PC... Settings come through shared `pokemon-agents-settings`, which pokemon-agents publishes (a mod can't read another mod's data folder).
+- **Sidebar, Emerald style:** `pokemon-chrome` (clone of workspace-chrome) shows a trimmed, squared Brendan (or May) gen-3 trainer sprite from Showdown, then a cream box (#f8f8f0, 2 px #4a5868 border, Press Start 2P 8 px #404040) with the name and the earned-badge count; the name drops into the tooltip when the sidebar leaves under 120 px. Click runs `pokemon-agents.dex`. Footer rows: Options (Devon Scope icon) and Add PC (Town Map icon). The same box titles SPACES and PARTY, and a ▶ marks the active space and focused agent.
+- **HP bars (`pokemon-sidebar`):** every 20 s, `hc read <agent> --lines 8` and parse Claude Code's "Context left until auto-compact: N%", Codex's "N% context left", or Hermes' "[███░] N%" used (HP = 1 - N / 50, Hermes compacting at 50%). A 70 px bar under the name: green over 50%, yellow over 20%, red below. States read Battling, Resting, Won!, Needs you! (with a Poké Ball).
+- **`pokemon-status`:** Player's PC / Bill's PC..., "N Pokémon", "· [Poké Ball] N needs you!".
 - **`pokemon-toast`:** notifications in the same navy box with a 2 px light blue border. Toasts about an agent show its Pokémon at 36 px and title `★ Name (Lv N): <Herdr's title>`.
 
 ## How it behaves
@@ -93,6 +96,7 @@ A strip along the bottom of the Herdr window where every agent is a pixel-art Po
 - **`pokemon-sidebar`:** a clone of shipped `agents`; `icon()` prefers `data/pokemon-agents/icons-sq/<id>.png`.
 - **Town backdrops (`towns.js`):** on each tick, the active space's town map (Serebii PokéEarth, Emerald screenshots `hoenn-th/<n>.png`, 240x160) is downloaded once, blown up 8x nearest-neighbour into `data/pokemon-agents/towns/`, and set as the chat block's pane `background` image (`fit: cover`) via `layout.set`, with root `terminal_opacity` 0.72 so it shows through. The pane's old background is kept in shared `pokemon-agents-pane-bg` and restored for a space without a town.
 - **`pokemon-spaces`:** the layout's `spaces` block.
+- **`pokemon-chrome`:** the `brand` and `sidebar-footer` blocks. **`pokemon-status`:** the `status` block.
 - **`pokemon-toast`:** the layout root's `"toast"`; it looks the agent up by `action.args.pane`.
 
 ## Watch out

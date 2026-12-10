@@ -2,13 +2,19 @@ herdr-pokemon-league
 
 Code in this repository is MIT licensed (see LICENSE), except:
 
-- mods/pokemon-sidebar and mods/pokemon-spaces are modified copies of the
-  `agents` and `spaces` mods that ship with the Herdr desktop app, and
+- mods/pokemon-sidebar, mods/pokemon-spaces, mods/pokemon-chrome and
+  mods/pokemon-status are modified copies of the `agents`, `spaces`,
+  `workspace-chrome` and `workspace-status` mods that ship with the Herdr
+  desktop app (the .svg icons in mods/pokemon-chrome are Herdr's), and
   mods/pokemon-toast started from Herdr's shipped `toast` mod. Herdr (https://github.com/herdrdev/herdr-app) is licensed under
   the Apache License 2.0 (see LICENSE-APACHE). Changes: the sidebar shows each
   agent's Pokémon as its icon; the spaces list shows gym badges, town names,
-  a Poké Ball alert and PC names; the toast shows the agent's Pokémon and level
+  a Poké Ball alert and PC names; the sidebar top shows the trainer and
+  badges; the status bar uses Pokémon words; the toast shows the agent's Pokémon and level
   in a restyled box.
 
 mods/pokemon-agents builds on herdr-pokemon-agents by mathieucroset
 (https://github.com/mathieucroset/herdr-pokemon-agents), MIT.
+
+mods/pokemon-chrome/fonts/PressStart2P-Regular.ttf: Press Start 2P by CodeMan38,
+SIL Open Font License 1.1 (see mods/pokemon-chrome/fonts/OFL.txt).

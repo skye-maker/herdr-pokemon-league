@@ -1,0 +1,9 @@
+{
+  "place": "none",
+  "cloned_from": {
+    "name": "workspace-status",
+    "version": "0.1.21"
+  },
+  "title": "Status bar (Pok\u00e9mon)",
+  "description": "The status bar in Pok\u00e9mon words: Player's PC, N Pok\u00e9mon, a Pok\u00e9 Ball when one needs you."
+}

@@ -1,0 +1,9 @@
+{
+  "place": "none",
+  "cloned_from": {
+    "name": "workspace-chrome",
+    "version": "0.1.21"
+  },
+  "title": "Sidebar top and bottom (Pok\u00e9mon)",
+  "description": "The sidebar's top and bottom: your Emerald trainer and badge count (click for the Pok\u00e9dex), Options and Add PC with Hoenn item icons."
+}

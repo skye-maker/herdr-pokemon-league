@@ -2,7 +2,49 @@
 
 import { View, div, image, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
-import { agents, terminals, panes, focused, spaces, run, theme, shared, setShared, setAgentOrder, openOverlay, closeOverlay, props, window, layout } from "herdr";
+import { agents, terminals, panes, focused, spaces, run, theme, shared, setShared, setAgentOrder, openOverlay, closeOverlay, props, window, layout, hc, checking } from "herdr";
+
+// ---- HP: how much room an agent has left before it has to compact (summarize and forget) ------------
+// Read from the bottom lines of its terminal every 20 s. Hermes prints "[██░░] 15%" used, and compacts
+// at 50% by default; Claude Code prints "Context left until auto-compact: 12%"; Codex "64% context left".
+const HP_EVERY = 20000;
+function hpFrom(text) {
+  let m = /Context left until auto-compact:\s*(\d+)%/i.exec(text);
+  if (m) return Number(m[1]) / 100;
+  m = /(\d+)% context left/i.exec(text);
+  if (m) return Number(m[1]) / 100;
+  m = /\[[█░▓▒ ]+\]\s*~?(\d+)%/.exec(text); // Hermes: % of the window used
+  if (m) {
+    const compactAt = (shared("pokemon-agents-settings") ?? {}).hpCompactAt ?? 50;
+    return Math.max(0, Math.min(1, 1 - Number(m[1]) / compactAt));
+  }
+  return null;
+}
+// Battle HP colors: green over half, yellow over a fifth, red below.
+const hpColor = (hp) => (hp > 0.5 ? "#58d080" : hp > 0.2 ? "#f8d030" : "#f05830");
+function hpBar(hp, width) {
+  const fill = Math.max(hp > 0 ? 2 : 0, Math.round((width - 4) * hp));
+  return h_flex().flex_none().items_center().gap(3)
+    .child(div().font_family(PIXEL_FONT).text_size(6).text_color("#f8b030").child("HP"))
+    .child(div().relative().w(width).h(5).rounded(2).bg("#383838").border_1().border_color("#505050")
+      .child(div().absolute().left(1).top(0).h(3).w(fill).bg(hpColor(hp))));
+}
+
+// Battle words for the agents' states.
+const WORDS = { blocked: "Needs you!", done: "Won!", working: "Battling", idle: "Resting" };
+
+// ---- Emerald menu look (same helper in pokemon-chrome, pokemon-spaces) ----------
+// A cream box with Emerald's two-tone border and pixel lettering; off with settings.json "emeraldMenus": false.
+const PIXEL_FONT = "Press Start 2P"; // ships in mods/pokemon-chrome/fonts (OFL)
+const emeraldOn = () => (shared("pokemon-agents-settings") ?? {}).emeraldMenus !== false;
+function emeraldBox(text, extra) {
+  if (!emeraldOn()) return null;
+  return h_flex().flex_none().items_center().gap(6).px(7).h(20).rounded(3).bg("#f8f8f0")
+    .border_2().border_color("#4a5868")
+    .when(Boolean(text), (el) => el.child(div().font_family(PIXEL_FONT).text_size(8).text_color("#404040").child(text)))
+    .when(Boolean(extra), (el) => el.child(extra));
+}
+
 
 function find(node, id) {
   if (node?.id === id) return node;
@@ -64,7 +106,7 @@ const SORTS = [
   { id: "grouped", label: "Grouped by space", icon: "layers" },
 ];
 const sortOf = () => SORTS.find((s) => s.id === shared("agents.sort")) ?? SORTS[0];
-const SECTION = { 4: "Needs you", 3: "Done", 2: "Working", 1: "Idle" };
+const SECTION = { 4: "Needs you!", 3: "Won!", 2: "Battling", 1: "Resting" };
 const SECTION_STATUS = { 4: "blocked", 3: "done", 2: "working" };
 
 function duration(ms) {
@@ -96,6 +138,21 @@ export default class Agents extends View {
     if (!this.pendingPins.length) localStorage.removeItem("pins");
     this.migratingPins = new Set();
     cx.timer.every(30000, (cx) => cx.notify());
+    this.hp = {}; // terminal address -> 0..1
+    if (!checking()) {
+      const look = (cx) => this.readHp().then(() => cx.notify()).catch(() => null);
+      look(cx);
+      cx.timer.every(HP_EVERY, look);
+    }
+  }
+
+  async readHp() {
+    for (const a of agents()) {
+      const r = await hc(["read", a.address, "--lines", "8"]).catch(() => null);
+      if (r?.code !== 0) continue;
+      const hp = hpFrom(r.stdout ?? "");
+      if (hp == null) delete this.hp[a.address]; else this.hp[a.address] = hp;
+    }
   }
 
   // Stamps agents whose state changed. Done and idle count as one: looking at a
@@ -214,11 +271,12 @@ export default class Agents extends View {
   // compact: a ! for blocked where a header already says "Needs you".
   status(t, a, compact = false) {
     const color = t[a.status] ?? t.dim;
-    if (a.status === "working") return svg("mods/workspace-chrome/spinner.svg").size(12).mx(1).flex_none().text_color(t.working).spin(900);
+    if (a.status === "working") return svg("mods/workspace-chrome/spinner.svg").size(12).mx(1).flex_none().text_color(t.working).spin(900).tooltip(WORDS.working);
     if (a.status === "blocked" && compact) return div().size(14).flex_none().rounded(4).bg(t.blocked + "26").text_size(10.5).font_bold().text_color(t.blocked).flex().items_center().justify_center().child("!");
-    if (a.status === "blocked") return div().flex_none().px(6).h(18).rounded(5).bg(t.blocked + "26").text_size(10.5).font_semibold().text_color(t.blocked).flex().items_center().child("Needs you");
+    if (a.status === "blocked") return h_flex().flex_none().gap(3).pl(2).pr(6).h(18).rounded(5).bg(t.blocked + "26").text_size(10.5).font_semibold().text_color(t.blocked).items_center()
+      .child(image("data/pokemon-agents/ui/poke-ball.png").size(16).mx(-2)).child(WORDS.blocked);
     // Idle: a ring; done: a dot.
-    if (a.status === "idle") return div().size(7).mx(3).flex_none().rounded(4).border(1.5).border_color(t.idle ?? t.dim);
+    if (a.status === "idle") return div().size(7).mx(3).flex_none().rounded(4).border(1.5).border_color(t.idle ?? t.dim).tooltip(WORDS.idle);
     return div().size(7).mx(3).flex_none().rounded(4).bg(a.status === "done" ? color : t.dim + "00");
   }
 
@@ -351,12 +409,14 @@ export default class Agents extends View {
       return h_flex()
         .id(`ag-${a.address}`)
         .px(8)
-        .h(30)
+        .h(this.hp?.[a.address] != null ? 38 : 30)
         .flex_none()
         .rounded(8)
         .items_center()
         .gap(9)
         .when(a.focused, (el) => el.bg(t.selected))
+        .when(a.focused && emeraldOn(), (el) => el.child(div().absolute().left(0).text_size(9).text_color(t.foreground).child("▶")))
+        .relative()
         .cursor_pointer()
         .hover((s) => s.bg(t.hover))
         .on_hover((on, cx) => {
@@ -371,9 +431,11 @@ export default class Agents extends View {
             this.folded.has(a.address) ? this.folded.delete(a.address) : this.folded.add(a.address);
             cx.notify();
           })).child(pic)))
-        .child(h_flex().flex_1().min_w(0).gap(5).items_center()
-          .child(div().min_w(0).max_w(full && more ? 120 : 200).truncate().text_color(idle ? t.muted : t.foreground).child(name))
-          .when(full && Boolean(more), el => el.child(div().flex_1().min_w(0).truncate().text_color(t.dim).child(`\u00b7 ${more}`))))
+        .child(v_flex().flex_1().min_w(0).gap(2)
+          .child(h_flex().min_w(0).gap(5).items_center()
+            .child(div().min_w(0).max_w(full && more ? 120 : 200).truncate().text_color(idle ? t.muted : t.foreground).child(name))
+            .when(full && Boolean(more), el => el.child(div().flex_1().min_w(0).truncate().text_color(t.dim).child(`\u00b7 ${more}`))))
+          .when(this.hp?.[a.address] != null, el => el.child(div().tooltip(`HP ${Math.round(this.hp[a.address] * 100)}%: room left before this agent has to compact`).child(hpBar(this.hp[a.address], 70)))))
         .when(Boolean(machine), el => el.child(div().text_size(10).text_color(t.dim).child(machine)))
         .when(subs.length > 0, el => el.child(fold(a, subs)))
         .when(this.hovered === a.address, el => el.child(pin))
@@ -439,7 +501,7 @@ export default class Agents extends View {
             .flex_none()
             .items_center()
             .justify_between()
-            .child(div().text_size(11.5).font_medium().text_color(t.dim).child("Agents"))
+            .child(emeraldBox("PARTY") ?? div().text_size(11.5).font_medium().text_color(t.dim).child("Party"))
             .child(
               div()
                 .id("ag-sort")
@@ -453,7 +515,7 @@ export default class Agents extends View {
         ),
       )
       .when(list.length === 0 && !collapsed, (el) =>
-        el.child(div().px(12).text_size(12).text_color(t.dim).child("No agent status yet. Agents show up here when they report their status. Older versions and agents inside tmux may not.")),
+        el.child(div().px(12).text_size(12).text_color(t.dim).child("No Pokémon in your party yet. Agents show up here when they report their status. Older versions and agents inside tmux may not.")),
       )
       .child(v_flex().id("ag-list").flex_1().min_h(0).px(collapsed ? 0 : 8).overflow_y_scrollbar().mode("always").children(rows))
       .when(collapsed, (el) =>
