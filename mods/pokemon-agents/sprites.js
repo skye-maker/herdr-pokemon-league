@@ -9,7 +9,8 @@ const DATA = `${appHome()}/${DATA_REL}`;
 const PMD = "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/master/sprite";
 const ICONS = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-vii/icons";
 // Bump when the GIF recipe changes, so old caches are rebuilt.
-const VERSION = 1;
+const VERSION = 2; // 2: big-framed Pokémon get 2x too when they fit the strip
+const MAX_2X_HEIGHT = 84; // px of visible body that fits above the ground in the default 112 px strip
 
 // PMD sheets have one row per facing: 0 down, 1 down-right, 2 right, 3 up-right,
 // 4 up, 5 up-left, 6 left, 7 down-left. Walk sideways, stand facing the viewer.
@@ -132,7 +133,7 @@ async function loadSpriteFrom(id, base, dir, rel) {
   if (await fs.exists(metaFile).catch(() => false)) {
     try {
       const meta = JSON.parse(await fs.readFile(metaFile, "utf8"));
-      if (meta.version === VERSION) return meta;
+      if (meta.version === VERSION || (meta.version === 1 && meta.scale === 2)) return meta; // v1 2x sprites are unchanged
     } catch {}
   }
   await fs.mkdir(dir, { recursive: true });
@@ -144,15 +145,21 @@ async function loadSpriteFrom(id, base, dir, rel) {
   pick.Sleep = resolve(anims, "Sleep") ?? pick.Idle;
   const sheets = [...new Set(Object.values(pick).map((a) => a.name))];
   await curl(sheets.map((n) => [`${dir}/${n}.png`, `${base}/${n}-Anim.png`]));
-  // Big Pokémon (Onix, Gyarados...) have big frames: draw those at 1x.
-  const scale = walk.fh > 64 ? 1 : 2;
-  const meta = { version: VERSION, id, scale };
-  for (const [key, which, row] of CUTS) {
-    const anim = pick[which];
-    const file = `${key}.gif`;
-    const size = await cut(`${dir}/${anim.name}.png`, anim, row, scale, `${dir}/${file}`);
-    meta[key] = { path: `${rel}/${file}`, ...size };
-  }
+  // Pixel-doubled like the rest, unless the Pokémon is too tall for the strip that way
+  // (Onix, Gyarados...): those stay 1x. Big frames alone don't decide it; the visible body does.
+  const build = async (scale) => {
+    const meta = { version: VERSION, id, scale };
+    for (const [key, which, row] of CUTS) {
+      const anim = pick[which];
+      const file = `${key}.gif`;
+      const size = await cut(`${dir}/${anim.name}.png`, anim, row, scale, `${dir}/${file}`);
+      meta[key] = { path: `${rel}/${file}`, ...size };
+    }
+    return meta;
+  };
+  let meta = await build(1);
+  const tallest = Math.max(...CUTS.map(([key]) => meta[key].box.h));
+  if (tallest * 2 <= MAX_2X_HEIGHT) meta = await build(2);
   await fs.writeFile(metaFile, JSON.stringify(meta));
   return meta;
 }
