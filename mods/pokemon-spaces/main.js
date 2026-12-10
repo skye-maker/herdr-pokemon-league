@@ -19,10 +19,12 @@ import { spaces, machines, panes, run, openOverlay, exec, hc, theme, shared, set
 const BADGE_NAMES = ["Boulder", "Cascade", "Thunder", "Rainbow", "Soul", "Marsh", "Volcano", "Earth", "Zephyr", "Hive", "Plain", "Fog", "Storm", "Mineral", "Glacier", "Rising",
   "Stone", "Knuckle", "Dynamo", "Heat", "Balance", "Feather", "Mind", "Rain"];
 const BADGE_ORDER = [17, 18, 19, 20, 21, 22, 23, 24, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16];
-// Hoenn, in the order you reach them in Emerald.
-const TOWNS = ["Littleroot Town", "Oldale Town", "Petalburg City", "Rustboro City", "Dewford Town", "Slateport City", "Mauville City",
-  "Verdanturf Town", "Fallarbor Town", "Lavaridge Town", "Fortree City", "Lilycove City", "Mossdeep City", "Sootopolis City",
-  "Pacifidlog Town", "Ever Grande City"];
+// Hoenn's towns, ordered so spaces next to each other get very different colours
+// (sea blue, autumn orange, leaf green, ocean purple, sandstone...).
+const TOWNS = ["Slateport City", "Fallarbor Town", "Fortree City", "Pacifidlog Town", "Rustboro City", "Lavaridge Town",
+  "Mauville City", "Dewford Town", "Petalburg City", "Sootopolis City", "Mossdeep City", "Littleroot Town", "Lilycove City",
+  "Verdanturf Town", "Oldale Town", "Ever Grande City"];
+const TOWN_ORDER = 2; // bump to hand towns out again when the order changes
 const PCS = ["Bill's PC", "Lanette's PC", "Bebe's PC", "Celio's PC", "Amanita's PC"];
 const DRESS = "pokemon-spaces"; // shared: { region, badges: { <space id>: badge no }, towns: { <space id>: name } }
 // pokemon-agents reads settings.json and shares it (a mod can only read its own data folder).
@@ -34,6 +36,7 @@ const badgeNo = (v) => (typeof v === "number" ? v : BADGE_NAMES.findIndex((b) =>
 function dress(sp) {
   let saved = shared(DRESS) ?? {};
   if (saved.region !== "hoenn") saved = {}; // made before the Hoenn switch: hand them out again
+  else if (saved.townOrder !== TOWN_ORDER) saved = { ...saved, towns: {} }; // new town order: keep badges, new towns
   const badges = { ...(saved.badges ?? {}) }, towns = { ...(saved.towns ?? {}) };
   const ids = new Set(sp.map((s) => s.id));
   let changed = false;
@@ -50,7 +53,7 @@ function dress(sp) {
       changed = true;
     }
   }
-  if (changed || saved.region !== "hoenn") setShared(DRESS, { region: "hoenn", badges, towns });
+  if (changed || saved.region !== "hoenn" || saved.townOrder !== TOWN_ORDER) setShared(DRESS, { region: "hoenn", townOrder: TOWN_ORDER, badges, towns });
   return { badges, towns };
 }
 const spaceBadge = (w, d) => badgeNo(settings().spaceBadges?.[w.name] ?? 0) || d.badges[w.id] || 17;
