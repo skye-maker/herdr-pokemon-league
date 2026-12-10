@@ -125,7 +125,7 @@ function place(s, ps) {
   const tabs = new Set((s.tabs ?? []).map((c) => c.id));
   return ps.find((p) => tabs.has(p.tab) && p.cwd)?.cwd || s.folder;
 }
-const rowHeight = ({ tree }) => (tree ? 28 : 38); // 38: room for the town under the name
+const rowHeight = ({ tree }) => (tree ? 28 : shared("pokemon-agents-settings")?.showTowns === true ? 38 : 30); // 38: room for the town under the name
 const RAIL_CELL = 32;
 // A space's name and its git tail never shrink below this, so a short one ("api")
 // stays readable instead of turning into an ellipsis next to a long branch.
@@ -615,10 +615,10 @@ export default class Spaces extends View {
           .items_center()
           .when(Boolean(tree), el => el.pl(22).child(svg("mods/workspace-chrome/branch.svg").size(13).flex_none().text_color(t.dim)))
           .when(!tree, el => el.child(image(`data/pokemon-agents/badges/${spaceBadge(w, this.dress)}.png`).size(20).flex_none()
-            .tooltip(`${BADGE_NAMES[spaceBadge(w, this.dress) - 1]} Badge`)))
+            .tooltip(`${BADGE_NAMES[spaceBadge(w, this.dress) - 1]} Badge · ${spaceTown(w, this.dress)}`)))
           .child(v_flex().flex_initial().min_w(SIDE_MIN)
             .child(div().truncate().text_color(t.foreground).child(w.name))
-            .when(!tree, (el) => el.child(div().truncate().text_size(10.5).text_color(t.dim).child(spaceTown(w, this.dress)))))
+            .when(!tree && Boolean(spaceTown(w, this.dress)) && settings().showTowns === true, (el) => el.child(div().truncate().text_size(10.5).text_color(t.dim).child(spaceTown(w, this.dress)))))
           .child(g ? this.gitTail(g, tree, w.name, t) : div().flex_1())
           .when(w.status === "blocked", (el) => el.child(needsYou(1.5))),
       );

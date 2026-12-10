@@ -15,7 +15,7 @@ Built on [mathieucroset/herdr-pokemon-agents](https://github.com/mathieucroset/h
 | `mods/pokemon-toast` | Notifications that show the agent's Pokémon and level | Optional |
 | `mods/pokemon-chrome` | The sidebar's top and bottom: your trainer (Brendan or May from Emerald) with your badge count, click for the Pokédex; Options and Add PC with Hoenn item icons | Optional |
 | `mods/pokemon-status` | The bottom status bar: Player's PC, "6 Pokémon", a Poké Ball when one needs you | Optional |
-| `mods/pokemon-spaces` | Herdr's Spaces list: a Hoenn gym badge per space, Hoenn town names (Emerald), a blinking Poké Ball "!" when an agent there needs you, and computers named as PCs | Optional |
+| `mods/pokemon-spaces` | Herdr's Spaces list: a Hoenn gym badge per space (its Emerald town in the tooltip; `"showTowns": true` puts it under the name), a blinking Poké Ball "!" when an agent there needs you, and computers named as PCs | Optional |
 
 ### Features
 
