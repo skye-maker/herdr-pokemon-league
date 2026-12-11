@@ -8,18 +8,21 @@ import { agents, terminals, panes, focused, spaces, run, theme, shared, setShare
 // Read from the bottom lines of its terminal every 20 s. Hermes prints "[██░░] 15%" used, and compacts
 // at 50% by default; Claude Code prints "Context left until auto-compact: 12%"; Codex "64% context left".
 const HP_EVERY = 20000;
+// Returns { hp: 0..1, heal: the command that compacts it now } or null.
 function hpFrom(text) {
   let m = /Context left until auto-compact:\s*(\d+)%/i.exec(text);
-  if (m) return Number(m[1]) / 100;
+  if (m) return { hp: Number(m[1]) / 100, heal: "/compact" }; // Claude Code
   m = /(\d+)% context left/i.exec(text);
-  if (m) return Number(m[1]) / 100;
+  if (m) return { hp: Number(m[1]) / 100, heal: "/compact" }; // Codex
   m = /\[[█░▓▒ ]+\]\s*~?(\d+)%/.exec(text); // Hermes: % of the window used
   if (m) {
     const compactAt = (shared("pokemon-agents-settings") ?? {}).hpCompactAt ?? 50;
-    return Math.max(0, Math.min(1, 1 - Number(m[1]) / compactAt));
+    return { hp: Math.max(0, Math.min(1, 1 - Number(m[1]) / compactAt)), heal: "/compress" };
   }
   return null;
 }
+// The Pokémon Center: below this HP an idle agent gets a Heal button that compacts it now.
+const HEAL_BELOW = 0.2;
 // Battle HP colors: green over half, yellow over a fifth, red below.
 const hpColor = (hp) => (hp > 0.5 ? "#58d080" : hp > 0.2 ? "#f8d030" : "#f05830");
 function hpBar(hp, width) {
@@ -139,6 +142,8 @@ export default class Agents extends View {
     this.migratingPins = new Set();
     cx.timer.every(30000, (cx) => cx.notify());
     this.hp = {}; // terminal address -> 0..1
+    this.healCmd = {}; // terminal address -> its compact command
+    this.healing = new Set(); // sent to the Pokémon Center, not back to full HP yet
     if (!checking()) {
       const look = (cx) => this.readHp().then(() => cx.notify()).catch(() => null);
       look(cx);
@@ -146,12 +151,29 @@ export default class Agents extends View {
     }
   }
 
+  // Pokémon Center: types the agent's compact command (only if it's idle) and tells pokemon-agents.
+  async heal(a, cx) {
+    const cmd = this.healCmd[a.address];
+    if (!cmd || this.healing.has(a.address)) return;
+    this.healing.add(a.address);
+    cx.notify();
+    // --if idle: types nothing if it started working meanwhile. It waits while you have an
+    // unsent draft in that agent's prompt, so give up after 15 s.
+    const r = await Promise.race([hc(["send", "--if", "idle", a.address, cmd]).catch(() => null), new Promise((res) => cx.timer.after(15000, () => res(null)))]);
+    if (r?.code !== 0) { this.healing.delete(a.address); cx.notify(); return; }
+    setShared("pokemon-agents-healing", { address: a.address, at: Date.now() });
+    run("pokemon-agents.healed");
+  }
+
   async readHp() {
     for (const a of agents()) {
       const r = await hc(["read", a.address, "--lines", "8"]).catch(() => null);
       if (r?.code !== 0) continue;
-      const hp = hpFrom(r.stdout ?? "");
-      if (hp == null) delete this.hp[a.address]; else this.hp[a.address] = hp;
+      const got = hpFrom(r.stdout ?? "");
+      if (got == null) { delete this.hp[a.address]; delete this.healCmd[a.address]; continue; }
+      this.hp[a.address] = got.hp;
+      this.healCmd[a.address] = got.heal;
+      if (got.hp > HEAL_BELOW) this.healing?.delete(a.address);
     }
   }
 
@@ -435,7 +457,15 @@ export default class Agents extends View {
           .child(h_flex().min_w(0).gap(5).items_center()
             .child(div().min_w(0).max_w(full && more ? 120 : 200).truncate().text_color(idle ? t.muted : t.foreground).child(name))
             .when(full && Boolean(more), el => el.child(div().flex_1().min_w(0).truncate().text_color(t.dim).child(`\u00b7 ${more}`))))
-          .when(this.hp?.[a.address] != null, el => el.child(div().tooltip(`HP ${Math.round(this.hp[a.address] * 100)}%: room left before this agent has to compact`).child(hpBar(this.hp[a.address], 70)))))
+          .when(this.hp?.[a.address] != null, el => el.child(h_flex().gap(6).items_center()
+            .child(div().tooltip(`HP ${Math.round(this.hp[a.address] * 100)}%: room left before this agent has to compact`).child(hpBar(this.hp[a.address], 70)))
+            .when(this.healing.has(a.address), el => el.child(div().font_family(PIXEL_FONT).text_size(6).text_color("#f8a8c8").child("HEALING")))
+            .when(!this.healing.has(a.address) && this.hp[a.address] <= HEAL_BELOW && (a.status === "idle" || a.status === "done") && Boolean(this.healCmd[a.address]),
+              el => el.child(div().id(`heal-${a.address}`).px(4).h(11).flex().items_center().rounded(2).bg("#f8a8c8").cursor_pointer()
+                .hover((st) => st.bg("#ffc8dc"))
+                .tooltip(`Pokémon Center: compact this agent now (sends ${this.healCmd[a.address]}) so it doesn't happen mid-task`)
+                .on_click((_e, cx) => { cx.stop_propagation(); this.heal(a, cx); })
+                .child(div().font_family(PIXEL_FONT).text_size(6).text_color("#803050").child("HEAL")))))))
         .when(Boolean(machine), el => el.child(div().text_size(10).text_color(t.dim).child(machine)))
         .when(subs.length > 0, el => el.child(fold(a, subs)))
         .when(this.hovered === a.address, el => el.child(pin))

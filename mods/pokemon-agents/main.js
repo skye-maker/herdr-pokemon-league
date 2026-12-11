@@ -5,6 +5,7 @@
 import { View, div, image, PathBuilder, Background } from "gpui-kit";
 import { h_flex, v_flex, InputState, Input } from "gpui-base";
 import { checking, home, exec, panes, agents, terminals, spaces, theme, settings, run, props, shared, setShared, openOverlay, closeOverlay, nextCommand, notify } from "herdr";
+import { START_ITEMS, emeraldFrame, PIXEL } from "./menus.js";
 import { NAMES, COUNT, nameOf, dexNo } from "./names.js";
 import { loadSprite, ensureIcons, iconPath, imageMagick } from "./sprites.js";
 import { playCry, playUrgent, playSfx } from "./cries.js";
@@ -788,6 +789,15 @@ export default class PokemonAgents extends View {
     if (this.wrapView) return;
     this.hofView = !!props()?.hof;
     if (this.hofView) return;
+    this.startView = !!props()?.start;
+    this.saveView = !!props()?.save;
+    if (this.startView || this.saveView) {
+      this.keys = cx.focus_handle();
+      this.keys.focus();
+      this.cursor = 0;
+      if (this.saveView) this.initSave();
+      return;
+    }
     this.width = 900;
     this.height = 112;
     this.mons = {}; // address -> { x, from, target, dir, moving, start, dur, pauseUntil, mood }
@@ -828,6 +838,9 @@ export default class PokemonAgents extends View {
       for (;;) {
         const c = await nextCommand();
         if (c === "wrap") { this.openWrap(); continue; }
+        if (c === "start") { openOverlay({ mod: "pokemon-agents", kind: "dialog", width: 300, height: 300, frame: "none", props: { start: true } }); continue; }
+        if (c === "save") { this.openSave(); continue; }
+        if (c === "healed") { this.healed(); continue; }
         if (c === "hof") { openOverlay({ mod: "pokemon-agents", kind: "dialog", width: 600, height: 460, props: { hof: true } }); continue; }
         if (c === "dex" && FEATURES.dex) { openOverlay({ mod: "pokemon-agents", kind: "dialog", width: 660, height: 560, props: { dex: true } }); continue; }
         if (c !== "pick") continue;
@@ -1226,6 +1239,142 @@ export default class PokemonAgents extends View {
     openOverlay({ mod: "pokemon-agents", kind: "dialog", width: 560, height: 520, props: { wrap: true } });
   }
 
+  // ---- Start menu (keys.json "cmd-shift-m": "pokemon-agents.start") ----
+  startAction(item) {
+    closeOverlay(props()?.overlay);
+    if (item.id === "dex" || item.id === "card") openOverlay({ mod: "pokemon-agents", kind: "dialog", width: 660, height: 560, props: { dex: true } });
+    else if (item.id === "party") run("mod.open", { name: "picker" });
+    else if (item.id === "bag") { run("layout.show", { id: "panel" }); run("layout.select", { stack: "panel-body", child: "files" }); }
+    else if (item.id === "save") this.openSave();
+    else if (item.id === "wrap") this.openWrap();
+    else if (item.id === "option") run("app.settings");
+  }
+
+  renderStart(cx) {
+    const name = (CONFIG.trainerName && CONFIG.trainerName !== "Trainer" ? CONFIG.trainerName : "Trainer").toUpperCase();
+    const items = START_ITEMS.map((it) => (it.id === "card" ? { ...it, label: name } : it));
+    const pick = (i) => { this.cursor = i; cx.notify(); };
+    const row = (it, i) => h_flex().id(`start-${it.id}`).h(26).pl(22).relative().items_center().cursor_pointer()
+      .on_hover((on) => { if (on && this.cursor !== i) pick(i); })
+      .on_click(() => this.startAction(it))
+      .when(this.cursor === i, (el) => el.child(div().absolute().left(8).font_family(PIXEL).text_size(10).text_color("#404040").child("▶")))
+      .child(div().font_family(PIXEL).text_size(10).text_color("#404040").child(it.label));
+    const help = items[this.cursor]?.help ?? "";
+    return v_flex().id("start-menu").size_full().p(6).gap(6).track_focus(this.keys)
+      .on_key_down((e, cx) => {
+        if (e.key === "down") pick((this.cursor + 1) % items.length);
+        else if (e.key === "up") pick((this.cursor + items.length - 1) % items.length);
+        else if (e.key === "enter" || e.key === "space") this.startAction(items[this.cursor]);
+        else if (e.key === "escape") closeOverlay(props()?.overlay);
+        else return;
+        cx.stop_propagation();
+      })
+      .child(emeraldFrame(v_flex().py(6).children(items.map(row))).flex_1())
+      .child(emeraldFrame(div().px(10).py(8).font_family(PIXEL).text_size(8).text_color("#404040").child(help)).h(48));
+  }
+
+  // ---- Save the game: the Friday close-out (closes the spaces you tick) ----
+  openSave() {
+    openOverlay({ mod: "pokemon-agents", kind: "dialog", width: 520, height: 470, frame: "none", props: { save: true } });
+  }
+
+  initSave() {
+    // Every space is ticked, except one where an agent is still working.
+    const busy = new Set(agents().filter((a) => a.status === "working").map((a) => a.space));
+    this.closing = Object.fromEntries(spaces().map((sp) => [sp.id, !busy.has(sp.id)]));
+    this.stage = "ask"; // ask -> saving -> saved
+  }
+
+  async saveGame(cx) {
+    const ids = Object.entries(this.closing).filter(([, on]) => on).map(([id]) => id);
+    this.stage = "saving";
+    cx.notify();
+    await new Promise((res) => cx.timer.after(1400, res));
+    for (const id of ids) run("space.close", { id, confirmed: true });
+    const tr = trainer();
+    saveTrainer({ ...tr, lastSave: Date.now(), saves: (tr.saves ?? 0) + 1 });
+    if (FEATURES.sounds) playSfx("save", 0);
+    this.stage = "saved";
+    this.closedCount = ids.length;
+    cx.notify();
+    cx.timer.after(2600, () => closeOverlay(props()?.overlay));
+  }
+
+  renderSave(cx) {
+    const tr = trainer();
+    const wk = this.week(tr);
+    const name = CONFIG.trainerName && CONFIG.trainerName !== "Trainer" ? CONFIG.trainerName : "Trainer";
+    const got = Object.keys(tr.badgesEarned ?? {}).length;
+    const seen = Object.keys(obj(DEX_KEY)).length;
+    const d0 = new Date(`${wk.start}T12:00:00`);
+    let week = 0;
+    for (let i = 0; i < 5; i++) { const d = new Date(d0); d.setDate(d0.getDate() + i); week += tr.days?.[dayKey(d)] ?? 0; }
+    const txt = (t, size = 9, color = "#404040") => div().font_family(PIXEL).text_size(size).text_color(color).child(t);
+    const line = (k, v) => h_flex().justify_between().gap(16).child(txt(k, 9, "#4860a8")).child(txt(v));
+    const sp = spaces();
+    const working = new Set(agents().filter((a) => a.status === "working").map((a) => a.space));
+    const count = (id) => agents().filter((a) => a.space === id).length;
+    const picked = Object.values(this.closing ?? {}).filter(Boolean).length;
+    const info = emeraldFrame(v_flex().px(12).py(9).gap(7)
+      .child(line("PLAYER", name.toUpperCase()))
+      .child(line("BADGES", String(got)))
+      .child(line("POKéDEX", String(seen)))
+      .child(line("THIS WEEK", `${week} TASKS`)));
+    const list = emeraldFrame(v_flex().px(10).py(8).gap(5)
+      .child(txt("CLOSE THESE SPACES:", 8, "#4860a8"))
+      .children(sp.map((s) => h_flex().id(`save-${s.id}`).gap(8).items_center().cursor_pointer()
+        .on_click(() => { if (this.stage === "ask") { this.closing[s.id] = !this.closing[s.id]; cx.notify(); } })
+        .child(div().size(11).flex_none().rounded(2).border_2().border_color("#4a5868").bg(this.closing?.[s.id] ? "#4a5868" : "#f8f8f0"))
+        .child(txt(s.name, 9))
+        .child(txt(`${count(s.id)} POKéMON`, 7, "#888888"))
+        .when(working.has(s.id), (el) => el.child(txt("STILL BATTLING", 7, "#e05038"))))));
+    const message = this.stage === "saving" ? "SAVING...\nDON'T TURN OFF THE POWER."
+      : this.stage === "saved" ? `${name.toUpperCase()} SAVED THE GAME.\n${this.closedCount} SPACE${this.closedCount === 1 ? "" : "S"} CLOSED. YOUR TEAM IS IN THE PC.`
+      : picked ? `WOULD YOU LIKE TO SAVE THE GAME?\n${picked} SPACE${picked === 1 ? "" : "S"} WILL CLOSE.` : "WOULD YOU LIKE TO SAVE THE GAME?\nNO SPACES TICKED.";
+    const choice = (id, label, i, act) => h_flex().id(`save-${id}`).h(24).pl(20).relative().items_center().cursor_pointer()
+      .on_hover((on) => { if (on && this.cursor !== i) { this.cursor = i; cx.notify(); } })
+      .on_click(act)
+      .when(this.cursor === i, (el) => el.child(div().absolute().left(6).font_family(PIXEL).text_size(9).text_color("#404040").child("▶")))
+      .child(txt(label));
+    const yes = () => { if (picked) this.saveGame(cx); };
+    const no = () => closeOverlay(props()?.overlay);
+    return v_flex().id("save-screen").size_full().p(6).gap(6).rounded(8).bg("#0c1430").border_1().border_color("#8aa4e8aa").track_focus(this.keys)
+      .on_key_down((e, cx) => {
+        if (this.stage !== "ask") return;
+        if (e.key === "up" || e.key === "down") { this.cursor = this.cursor ? 0 : 1; cx.notify(); }
+        else if (e.key === "enter" || e.key === "space") (this.cursor ? no : yes)();
+        else if (e.key === "escape") no();
+        else return;
+        cx.stop_propagation();
+      })
+      .child(h_flex().gap(6).items_start()
+        .child(info.w(250))
+        .child(list.flex_1()))
+      .child(div().flex_1())
+      .child(h_flex().gap(6).items_end()
+        .child(emeraldFrame(v_flex().px(12).py(10).gap(8).children(message.split("\n").map((l) => txt(l)))).flex_1().h(66))
+        .when(this.stage === "ask", (el) => el.child(emeraldFrame(v_flex().py(5).w(86)
+          .child(choice("yes", "YES", 0, yes))
+          .child(choice("no", "NO", 1, no))))));
+  }
+
+  // The sidebar's Heal button sent an agent to the Pokémon Center (shared "pokemon-agents-healing").
+  healed() {
+    const h = shared("pokemon-agents-healing");
+    if (!h?.address) return;
+    const list = agents();
+    const a = list.find((x) => x.address === h.address);
+    const id = a ? assign(list).ids[a.address] : null;
+    if (FEATURES.sounds) playSfx("heal", 0);
+    notify({
+      title: "Pokémon Center",
+      body: `${id ? nameOf(id) : "Your Pokémon"} is healing: compacting its memory.`,
+      level: "success",
+      icon: id ? sqIcon(id) : undefined,
+      timeout: 8000,
+    });
+  }
+
   renderWrap(cx) {
     const tr = trainer();
     const wk = this.week(tr);
@@ -1257,6 +1406,10 @@ export default class PokemonAgents extends View {
         .child(line("Caught", wk.caught.length ? wk.caught.join(", ") : "nothing yet"))
         .child(line("New badges", wk.badges.length ? wk.badges.map((b) => `${b} Badge`).join(", ") : "none this week"))
         .child(line("Streak", `${streakOf(tr.days)} workday${streakOf(tr.days) === 1 ? "" : "s"}`)))
+      .child(h_flex().id("wrap-save").justify_center().py(7).rounded(2).bg("#f8f8f0").border_2().border_color("#4a5868").cursor_pointer()
+        .hover((st) => st.bg("#ffffff"))
+        .on_click(() => { closeOverlay(props()?.overlay); this.openSave(); })
+        .child(div().font_family(PIXEL).text_size(9).text_color("#404040").child("SAVE THE GAME AND CLOSE THE WEEK")))
       .child(box(v_flex().p(10).gap(6)).flex_1().min_h(0)
         .child(div().text_size(11).font_semibold().text_color("#9fb0d8").child("YOUR TEAM"))
         .child(div().overflow_y_scrollbar().child(h_flex().flex_wrap().gap(10).children(team.map((a) => {
@@ -1410,6 +1563,8 @@ export default class PokemonAgents extends View {
   }
 
   render(cx) {
+    if (this.startView) return this.renderStart(cx);
+    if (this.saveView) return this.renderSave(cx);
     return this.picker ? this.renderPicker(cx) : this.dexView ? this.renderDex(cx) : this.wrapView ? this.renderWrap(cx) : this.hofView ? this.renderHof(cx) : this.renderStrip(cx);
   }
 

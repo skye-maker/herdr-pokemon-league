@@ -12,6 +12,7 @@
 - New optional mods `pokemon-chrome` (trainer header, Options / Add PC) and `pokemon-status` (Pokémon words in the status bar).
 - `pokemon-sidebar`: HP bars from each agent's context left, battle words for states, a Party title.
 - Emerald menu boxes and a ▶ cursor in the sidebar (Press Start 2P font).
+- Start menu (cmd-shift-m), Save screen for the Friday close-out, and a Heal button for agents at red HP.
 
 ## 1.0.0 (2026-12-10)
 

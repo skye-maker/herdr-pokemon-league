@@ -2,6 +2,7 @@
   "global": {
     "alt-shift-p": "pokemon-agents.pick",
     "cmd-shift-x": "pokemon-agents.dex",
+    "cmd-shift-m": "pokemon-agents.start",
     "cmd-shift-y": "pokemon-agents.wrap"
   }
 }

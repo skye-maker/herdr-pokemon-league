@@ -11,7 +11,7 @@ Built on [mathieucroset/herdr-pokemon-agents](https://github.com/mathieucroset/h
 | Folder | What it is | Needed? |
 |---|---|---|
 | `mods/pokemon-agents` | The strip, Pokédex, trainer card, wrap-up and every feature below | Yes |
-| `mods/pokemon-sidebar` | Herdr's Agents list as your party: each agent's Pokémon as its icon, an HP bar for how much context it has left, and Battling / Resting / Won! / Needs you! | Optional |
+| `mods/pokemon-sidebar` | Herdr's Agents list as your party: each agent's Pokémon as its icon, an HP bar for how much context it has left (with a Heal button at red HP that compacts it now), and Battling / Resting / Won! / Needs you! | Optional |
 | `mods/pokemon-toast` | Notifications that show the agent's Pokémon and level | Optional |
 | `mods/pokemon-chrome` | The sidebar's top and bottom: your trainer (Brendan or May as you see them walking around in Emerald) with your badge count, click for the Pokédex; Options and Add PC with Hoenn item icons | Optional |
 | `mods/pokemon-status` | The bottom status bar: Player's PC, "6 Pokémon", a Poké Ball when one needs you | Optional |
@@ -27,7 +27,8 @@ Built on [mathieucroset/herdr-pokemon-agents](https://github.com/mathieucroset/h
 - **Legendaries:** never handed out at random. One appears as the day's wild Pokémon at 250, 500 and 1,000 total turns, then every 500.
 - **Pokédex:** trainer card, badges, your team, the PC Box (swap Pokémon in and out) and every Pokémon you've seen.
 - **Badges, Elite Four, Champion:** 8 Kanto badges for milestones, then Lorelei, Bruno, Agatha and Lance. Beating them opens the Hall of Fame, turns your card gold and puts crowns on every label. New Game+ unlocks the 8 Johto badges and doubles the shiny odds.
-- **Friday wrap-up:** your week in one dialog, opened once on Friday from 3pm.
+- **Friday wrap-up and Save:** your week in one dialog, opened once on Friday from 3pm. Its Save button opens Emerald's save screen: tick the spaces to close (any still working are unticked), YES closes them with the save chime, and your team waits in the PC Box.
+- **Start menu:** `cmd-shift-m` opens Emerald's Start menu: Pokédex, Pokémon (jump to an agent), Bag (files), your trainer card, Journal (the wrap-up), Save, Option. Arrow keys and Enter, or click.
 - **Fainted agents:** when an agent's program exits, its Pokémon faints. Click it to heal it at the Pokémon Center: Claude Code, Codex and Hermes restart where they left off.
 - **The world:** 14 pixel-art scenes that rotate daily, the light follows the clock, live weather (rain, snow, fog, storms), and holiday decorations that go up a month ahead (New Year, Lunar New Year, Valentine's, Pokémon Day, St. Patrick's, Easter, July 4, Halloween, Thanksgiving, Hanukkah with a menorah, Christmas with a tree). Set your birthday and a tiered cake stands on the strip all that month.
 - **Town looks:** with `pokemon-spaces`, each space's chats take a tint of its Emerald town's colour (Slateport sea blue, Fallarbor autumn orange...), and a pane header can show a small framed picture of the town (see [RECIPE.md](RECIPE.md)).
@@ -61,6 +62,7 @@ Keys: merge [keys.json](keys.json) into `~/.config/herdr-app/keys.json`.
 | Key | What it does |
 |---|---|
 | `alt-shift-p` | Pick the Pokémon for the agent you're in |
+| `cmd-shift-m` | Start menu |
 | `cmd-shift-x` | Pokédex |
 | `cmd-shift-y` | Weekly wrap-up |
 
