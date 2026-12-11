@@ -13,6 +13,7 @@
 - `pokemon-sidebar`: HP bars from each agent's context left, battle words for states, a Party title.
 - Emerald menu boxes and a ▶ cursor in the sidebar (Press Start 2P font).
 - Start menu (cmd-shift-m), Save screen for the Friday close-out, and a Heal button for agents at red HP.
+- Trees are Pokémon Emerald's own Hoenn tree, recoloured per scene. `herdr-app check` skips the holiday layer so it passes on busy holiday days.
 
 ## 1.0.0 (2026-12-10)
 

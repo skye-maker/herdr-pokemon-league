@@ -20,6 +20,7 @@ A strip along the bottom of the Herdr window where every agent is a pixel-art Po
   - 20 to 5: `#0a1030` at 45 %, plus twinkling stars
   - Scenes that are already dark get 12 to 15 %.
 - **Weather:** tiled 128 px animated GIFs for rain and snow, a white flash for storms, and drifting translucent bands for fog. Cave, space and underwater scenes get no weather.
+- **Trees (`ensureTrees` in art.js):** Emerald's Hoenn tree, built at run time from pret/pokeemerald's primary general `tiles.png` (greys = palette indices: 255, 238, 222, 205, 189, 172, 156, 139, 115, 98, 82, 65, 49, 32, 16, 0): 18 8x8 tiles from metatiles 454/455 (top layer) and 468/471/484/487, composited with ImageMagick, grass indices 12-15 made clear, trimmed to 32x36. Each leaf colour of a scene becomes one tree: index 1 = leaf mixed 40% white, 2 = 12% white, 3 = 18% black, 4 (outline and shadow) = 60% black, 6/8 = trunk and trunk 40% black. File names carry a hash of the colours (Herdr caches images by path). Front-row trees at 2x, back-row at 1.5x and 85% opacity.
 - **Holidays:** decorations go up 30 days before each holiday and come down after it. At most two show at once (ongoing or soonest first), plus the birthday month. A "Happy ___" pill shows at the top left on the day itself.
   - New Year (fireworks and confetti), Lunar New Year (lanterns), Valentine's (hearts), Feb 27 Pokémon Day (Poké Balls).
   - St. Patrick's (shamrocks and gold), Easter (eggs, date computed), July 4 (fireworks), Halloween (pumpkins and bats).

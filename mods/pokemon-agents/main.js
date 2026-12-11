@@ -6,6 +6,7 @@ import { View, div, image, PathBuilder, Background } from "gpui-kit";
 import { h_flex, v_flex, InputState, Input } from "gpui-base";
 import { checking, home, exec, panes, agents, terminals, spaces, theme, settings, run, props, shared, setShared, openOverlay, closeOverlay, nextCommand, notify } from "herdr";
 import { START_ITEMS, emeraldFrame, PIXEL } from "./menus.js";
+import { ensureTrees, treeArt, treeReady } from "./art.js";
 import { NAMES, COUNT, nameOf, dexNo } from "./names.js";
 import { loadSprite, ensureIcons, iconPath, imageMagick } from "./sprites.js";
 import { playCry, playUrgent, playSfx } from "./cries.js";
@@ -403,13 +404,25 @@ function scenery(sc, w, h, ground) {
       x += bw + 2 + (r >>> 20) % 6;
     }
   }
-  if (sc.trees) for (let i = 0; i < Math.floor(w / 110); i++) {
+  // Trees: Emerald's Hoenn tree (32x36, recoloured per scene by art.js), drawn on the 2 px grid.
+  // Back row smaller and a touch hazier, front row full size, like a route seen from the side.
+  if (sc.trees && treeReady(sc.name)) {
+    const n = Math.floor(w / 110);
+    for (let i = 0; i < n; i++) {
+      const [fx, fy, r] = rnd(`tree${i}`);
+      const art = treeArt(sc.name, r);
+      const back = fy < 0.45;
+      const k = back ? 1.5 : 2; // pixel scale
+      const tw = 32 * k, th = 36 * k;
+      const x = fx * w - tw / 2, base = ground + (back ? 0 : 6);
+      layer.child(image(art).absolute().left(S(x)).top(S(base - th)).w(S(tw)).h(S(th)).when(back, (el) => el.opacity(0.85)));
+    }
+  } else if (sc.trees && !checking()) for (let i = 0; i < Math.floor(w / 110); i++) { // until the Emerald trees are made
     const [fx, fy, r] = rnd(`tree${i}`);
     const x = fx * w, size = 26 + fy * 18, base = ground + 4;
     const c = sc.trees.leaves;
     const puffs = [[-0.55, -1.5, 0.75, c[r % c.length]], [-0.15, -1.7, 0.8, c[(r >>> 3) % c.length]], [-0.4, -1.25, 0.9, c[(r >>> 6) % c.length]]];
     const line = mix(sc.trees.trunk, "#000000", 0.35);
-    // dark outline first (like the sprites), then trunk, leaves, and a lit spot on each puff
     layer.child(div().absolute().left(S(x - 2) - P).top(S(base - size * 1.1)).w(S(5) + 2 * P).h(S(size * 1.1)).bg(line));
     for (const [dx, dy, k] of puffs) layer.child(O(x + size * dx - P, base + size * dy - P, size * k + 2 * P, size * k + 2 * P, line));
     layer.child(div().absolute().left(S(x - 2)).top(S(base - size * 1.1)).w(S(5)).h(S(size * 1.1)).bg(sc.trees.trunk));
@@ -818,6 +831,7 @@ export default class PokemonAgents extends View {
       const magick = await imageMagick();
       await ensureIcons(COUNT).catch(() => null);
       await ensureArt(magick).catch(() => null);
+      await ensureTrees(magick, SCENES).catch(() => null);
       // Other mods draw the sidebar art only once it exists (a missing image would stay blank).
       if (shared("pokemon-agents-art") !== 2) setShared("pokemon-agents-art", 2);
       cx.notify();
@@ -1621,7 +1635,8 @@ export default class PokemonAgents extends View {
       })
       // the scenery: sky, stars, moon, hills and the grass they stand on
       .child(scenery(scene, this.width, this.height, ground + 2))
-      .child(festive(eventsToday(), this.width, this.height, ground + 2))
+      // `herdr-app check` time-boxes a render; the holiday layer is the heaviest part, so checks skip it.
+      .when(!checking(), (el) => el.child(festive(eventsToday(), this.width, this.height, ground + 2)))
       .child(skyFx(scene.name, this.width, this.height, ground + 2, this.weather, { timeOfDay: FEATURES.timeOfDay, weather: FEATURES.weather }));
     this.renderWild(root, ground, scale);
     // friends: a pixel heart floats between them

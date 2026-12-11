@@ -4,6 +4,7 @@
 //   types/<1-17>.png    HeartGold/SoulSilver type badges            PokeAPI/sprites
 //   icons-sq/<id>.png   menu icons trimmed to squares (ImageMagick) from the picker icons
 //   ui/<name>.png       trainer overworld sprite (Brendan/May, Emerald) and item icons   pret/pokeemerald, PokeAPI/sprites
+//   trees/<scene>.png   the Hoenn tree from Emerald, recoloured per scene            pret/pokeemerald (tileset)
 //   towns/<town>.png    town maps from Emerald and the other games (towns.js)  Serebii PokéEarth
 //   sfx/<name>.mp3      Diamond & Pearl jingles, quieted (ffmpeg)   The Pokémon Company's
 //                       free DP Sound Library, via archive.org
@@ -108,3 +109,63 @@ export function ensureArt(magick) {
   })();
   return started;
 }
+
+
+// ---- Trees: Emerald's Hoenn tree, built from the decomp's general tileset and recoloured per scene ----
+// The tileset PNG stores palette indices as greys (GREYS[i]: the GBA's 5-bit levels). These are the 8x8 tiles
+// (index, h-flip, v-flip, x, y) that make one tree, from metatiles 454/455 (top layer) and 468/471/484/487.
+const TREE_TILES = [[204, 0, 0, 8, 8], [205, 0, 0, 16, 8], [384, 0, 0, 0, 16], [9, 0, 0, 8, 16], [400, 0, 0, 0, 24], [25, 0, 0, 8, 24], [10, 0, 0, 16, 16], [11, 0, 0, 24, 16], [25, 1, 0, 16, 24], [27, 0, 0, 24, 24], [416, 0, 0, 0, 32], [41, 0, 0, 8, 32], [418, 0, 0, 0, 40], [419, 0, 0, 8, 40], [41, 1, 0, 16, 32], [43, 0, 0, 24, 32], [57, 1, 0, 16, 40], [59, 0, 0, 24, 40]];
+const TREE_VERSION = 3;
+const TILESET = "https://raw.githubusercontent.com/pret/pokeemerald/master/data/tilesets/primary/general/tiles.png";
+const GREYS = [255, 238, 222, 205, 189, 172, 156, 139, 115, 98, 82, 65, 49, 32, 16, 0];
+const g = (i) => { const v = GREYS[i].toString(16).padStart(2, "0"); return `#${v}${v}${v}`; };
+const shade = (hex, to, f) => {
+  const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const [a, b] = [p(hex), p(to)];
+  return "#" + a.map((v, i) => Math.round(v * (1 - f) + b[i] * f).toString(16).padStart(2, "0")).join("");
+};
+// File names carry a hash of the colours: Herdr caches images by path, so a recolour needs a new name.
+const treesMade = new Map(); // scene -> [relative path per leaf colour]
+export const treeArt = (scene, n = 0) => { const list = treesMade.get(scene) ?? []; return list[n % list.length]; };
+export const treeReady = (scene) => treesMade.has(scene);
+const hashOf = (s) => { let h = 7; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h.toString(36); };
+
+// One recoloured tree per scene: { name, trees: { trunk, leaves: [3 colours] } }.
+export async function ensureTrees(magick, scenes) {
+  if (!magick) return;
+  const dir = `${DATA}/trees`;
+  await fs.mkdir(dir, { recursive: true });
+  const raw = `${dir}/tileset.png`;
+  if (!(await have(raw))) await curlAll([[raw, TILESET]]);
+  if (!(await have(raw))) return;
+  const [cmd, ...pre] = magick.convert;
+  // One tree per leaf colour, so a scene keeps its mix (autumn's orange, red and gold).
+  for (const sc of scenes) {
+    if (!sc.trees) continue;
+    const made = [];
+    for (const leaf of sc.trees.leaves) {
+      const name = `${sc.name}-${hashOf(leaf + sc.trees.trunk + TREE_VERSION)}.png`;
+      const out = `${dir}/${name}`;
+      if (!(await have(out))) {
+        const tiles = [];
+        for (const [ti, hf, vf, x, y] of TREE_TILES) {
+          tiles.push("(", raw, "-crop", `8x8+${(ti % 16) * 8}+${Math.floor(ti / 16) * 8}`, "+repage", ...(hf ? ["-flop"] : []), ...(vf ? ["-flip"] : []),
+            "-transparent", g(0), ")", "-geometry", `+${x}+${y}`, "-composite");
+        }
+        // The game's four greens, light to dark, become shades of this leaf colour.
+        const colours = [
+          [1, shade(leaf, "#ffffff", 0.4)], [2, shade(leaf, "#ffffff", 0.12)], [3, shade(leaf, "#000000", 0.18)],
+          [4, shade(leaf, "#000000", 0.6)], [6, sc.trees.trunk], [8, shade(sc.trees.trunk, "#000000", 0.4)],
+        ];
+        const recolour = [];
+        for (const [i, c] of colours) recolour.push("-fill", c, "-opaque", g(i));
+        for (const i of [12, 13, 14, 15]) recolour.push("-transparent", g(i)); // the grass around it
+        const r = await exec(cmd, [...pre, "-size", "32x48", "xc:none", ...tiles, ...recolour, "-trim", "+repage", out]).catch(() => null);
+        if (r?.code !== 0) continue;
+      }
+      made.push(`${REL}/trees/${name}`);
+    }
+    if (made.length) treesMade.set(sc.name, made);
+  }
+}
+const lum = (h) => { const [r, gg, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); return 0.3 * r + 0.59 * gg + 0.11 * b; };
