@@ -13,7 +13,7 @@ Built on [mathieucroset/herdr-pokemon-agents](https://github.com/mathieucroset/h
 | `mods/pokemon-agents` | The strip, Pokédex, trainer card, wrap-up and every feature below | Yes |
 | `mods/pokemon-sidebar` | Herdr's Agents list as your party: each agent's Pokémon as its icon, an HP bar for how much context it has left, and Battling / Resting / Won! / Needs you! | Optional |
 | `mods/pokemon-toast` | Notifications that show the agent's Pokémon and level | Optional |
-| `mods/pokemon-chrome` | The sidebar's top and bottom: your trainer (Brendan or May from Emerald) with your badge count, click for the Pokédex; Options and Add PC with Hoenn item icons | Optional |
+| `mods/pokemon-chrome` | The sidebar's top and bottom: your trainer (Brendan or May as you see them walking around in Emerald) with your badge count, click for the Pokédex; Options and Add PC with Hoenn item icons | Optional |
 | `mods/pokemon-status` | The bottom status bar: Player's PC, "6 Pokémon", a Poké Ball when one needs you | Optional |
 | `mods/pokemon-spaces` | Herdr's Spaces list: its Emerald gym town's badge (the town in the tooltip; `"showTowns": true` puts it under the name), a blinking Poké Ball "!" when an agent there needs you, and computers named as PCs | Optional |
 

@@ -3,7 +3,7 @@
 //   badges/<1-24>.png   gym badges (Kanto 1-8, Johto 9-16, Hoenn 17-24) PokeAPI/sprites
 //   types/<1-17>.png    HeartGold/SoulSilver type badges            PokeAPI/sprites
 //   icons-sq/<id>.png   menu icons trimmed to squares (ImageMagick) from the picker icons
-//   ui/<name>.png       trainer sprite (Brendan, Emerald) and item icons for the sidebar  Showdown, PokeAPI/sprites
+//   ui/<name>.png       trainer overworld sprite (Brendan/May, Emerald) and item icons   pret/pokeemerald, PokeAPI/sprites
 //   towns/<town>.png    town maps from Emerald and the other games (towns.js)  Serebii PokéEarth
 //   sfx/<name>.mp3      Diamond & Pearl jingles, quieted (ffmpeg)   The Pokémon Company's
 //                       free DP Sound Library, via archive.org
@@ -20,8 +20,9 @@ const BUNDLED = "mods/pokemon-agents/assets";
 
 // Sidebar art (pokemon-chrome, pokemon-sidebar): the Emerald hero and a few Hoenn key items.
 const UI_ART = [
-  ["trainer", "https://play.pokemonshowdown.com/sprites/trainers/brendan-gen3.png"],
-  ["trainer-may", "https://play.pokemonshowdown.com/sprites/trainers/may-gen3.png"],
+  // Overworld walking sheets from the Emerald decomp (pret/pokeemerald): 9 frames of 16x32, front-facing first.
+  ["trainer-ow", "https://raw.githubusercontent.com/pret/pokeemerald/master/graphics/object_events/pics/people/brendan/walking.png"],
+  ["trainer-may-ow", "https://raw.githubusercontent.com/pret/pokeemerald/master/graphics/object_events/pics/people/may/walking.png"],
   ["options", `${SPRITES}/items/devon-scope.png`],
   ["add-pc", `${SPRITES}/items/town-map.png`],
   ["poke-ball", `${SPRITES}/items/poke-ball.png`],
@@ -72,12 +73,13 @@ export function ensureArt(magick) {
     for (const [name, url] of UI_ART) if (!(await have(`${DATA}/ui/${name}.png`))) pairs.push([`${DATA}/ui/${name}.png`, url]);
     for (let n = 1; n <= 17; n++) if (!(await have(`${DATA}/types/${n}.png`))) pairs.push([`${DATA}/types/${n}.png`, `${SPRITES}/types/generation-iv/heartgold-soulsilver/${n}.png`]);
     await curlAll(pairs);
-    // Trainer sprites: trimmed to their pixels and squared, so the sidebar can show them big.
+    // The trainer as you see him walking around in Emerald: the front-facing frame, its
+    // background colour (the sheet's top-left pixel) made clear, trimmed and stood in a 32x32 square (shown 1:1, so its pixels stay sharp).
     if (magick) for (const who of ["trainer", "trainer-may"]) {
-      if (await have(`${DATA}/ui/${who}-sq.png`) || !(await have(`${DATA}/ui/${who}.png`))) continue;
+      if (await have(`${DATA}/ui/${who}-front.png`) || !(await have(`${DATA}/ui/${who}-ow.png`))) continue;
       const [cmd, ...pre] = magick.convert;
-      await exec(cmd, [...pre, `${DATA}/ui/${who}.png`, "-trim", "+repage", "-background", "none", "-gravity", "south",
-        "-extent", "%[fx:max(w,h)]x%[fx:max(w,h)]", `${DATA}/ui/${who}-sq.png`]).catch(() => null);
+      await exec(cmd, [...pre, `${DATA}/ui/${who}-ow.png`, "-crop", "16x32+0+0", "+repage", "-fill", "none", "-draw", "color 0,0 replace",
+        "-trim", "+repage", "-background", "none", "-gravity", "south", "-extent", "32x32", `${DATA}/ui/${who}-front.png`]).catch(() => null);
     }
     // Square sidebar/notification icons from the picker icons (those come from ensureIcons).
     if (magick && (await have(`${DATA}/icons/ready-493`)) && !(await have(`${DATA}/icons-sq/ready`))) {

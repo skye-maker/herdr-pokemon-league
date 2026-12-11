@@ -808,6 +808,8 @@ export default class PokemonAgents extends View {
       const magick = await imageMagick();
       await ensureIcons(COUNT).catch(() => null);
       await ensureArt(magick).catch(() => null);
+      // Other mods draw the sidebar art only once it exists (a missing image would stay blank).
+      if (shared("pokemon-agents-art") !== 2) setShared("pokemon-agents-art", 2);
       cx.notify();
     });
     // Opening Herdr: a short 8-bit welcome (not again within 30 minutes, so reloads stay quiet).

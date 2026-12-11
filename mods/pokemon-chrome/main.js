@@ -55,18 +55,18 @@ export default class WorkspaceChrome extends View {
     const tr = shared("pokemon-agents-trainer") ?? {};
     const badges = Object.keys(tr.badgesEarned ?? {}).length;
     const name = s.trainerName && s.trainerName !== "Trainer" ? s.trainerName : "Trainer";
-    const sprite = s.trainerSprite === "may" ? "trainer-may-sq" : "trainer-sq";
+    const sprite = s.trainerSprite === "may" ? "trainer-may-front" : "trainer-front";
     // Narrow sidebars (the window's buttons take the left): the name moves into the tooltip.
-    const room = (find(layout(), "sidebar")?.size?.px ?? 268) - (window()?.platform === "macos" && !window()?.fullscreen ? 76 : 14) - 66;
+    const room = (find(layout(), "sidebar")?.size?.px ?? 268) - (window()?.platform === "macos" && !window()?.fullscreen ? 76 : 14) - 70;
     const showName = room >= 120;
     const count = h_flex().flex_none().gap(3).items_center()
       .child(image("data/pokemon-agents/badges/17.png").size(10))
       .child(div().font_family(PIXEL_FONT).text_size(8).text_color("#404040").child(String(badges)));
-    return h_flex().id("trainer").flex_1().min_w(0).overflow_hidden().gap(6).items_center().cursor_pointer().rounded(6)
+    return h_flex().id("trainer").flex_1().min_w(0).overflow_hidden().gap(2).items_center().cursor_pointer().rounded(6)
       .tooltip(`${name}: ${badges} ${badges === 1 ? "badge" : "badges"}. Click for the Pokédex and trainer card`)
       .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
       .on_click(() => run("pokemon-agents.dex"))
-      .child(image(`${UI}/${sprite}.png`).size(28).flex_none())
+      .when(shared("pokemon-agents-art") === 2, (el) => el.child(image(`${UI}/${sprite}.png`).size(32).flex_none().ml(-4)))
       .child(emeraldOn()
         ? emeraldBox(showName ? name.toUpperCase() : "", count)
         : h_flex().gap(6).items_center().when(showName, (el) => el.child(div().font_semibold().text_color(t.foreground).child(name)))
@@ -80,7 +80,7 @@ export default class WorkspaceChrome extends View {
       const row = (id, icon, label, dim, action) => h_flex().id(id).h(28).px(8).gap(9).items_center().rounded(8)
         .when(collapsed, el => el.relative().w(32).px(0).justify_center().tooltip(label))
         .text_color(dim ? t.dim : t.muted).hover(s => s.bg(t.hover).text_color(t.foreground)).cursor_pointer()
-        .on_click(action).child(image(`${UI}/${icon}.png`).size(20).mx(-3).flex_none())
+        .on_click(action).child(shared("pokemon-agents-art") === 2 ? image(`${UI}/${icon}.png`).size(20).mx(-3).flex_none() : svg(`mods/pokemon-chrome/${icon === "options" ? "settings" : "plus"}.svg`).size(14))
         .when(!collapsed, el => el.child(label));
       const { app, mode } = updates();
       const dot = div().size(6).rounded_full().bg(t.accent);
