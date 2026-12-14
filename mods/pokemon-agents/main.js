@@ -2,7 +2,15 @@
 // Working ones walk around, idle ones stroll and nap, blocked ones stop and call for you.
 // Click one to go to its agent; right-click to choose which of #001-493 it is.
 // When an agent finishes unseen, its Pokémon plays its cry (cries.js).
-import { View, div, image, PathBuilder, Background } from "gpui-kit";
+import { View, div as gpuiDiv, image as gpuiImage, PathBuilder, Background } from "gpui-kit";
+import { REC, recDiv, recImage, recPaint, baked } from "./bake.js";
+// While a layer is being baked (bake.js), these hand out recorders instead of real elements.
+const div = (...a) => (REC.on ? recDiv() : gpuiDiv(...a));
+const image = (path) => (REC.on ? recImage(path) : gpuiImage(path));
+const BG = {
+  solid: (c) => (REC.on ? { solid: c } : Background.solid(c)),
+  checker: (c, size) => (REC.on ? { checker: c, size } : Background.checkerboard(c, size)),
+};
 import { h_flex, v_flex, InputState, Input } from "gpui-base";
 import { checking, home, exec, panes, agents, terminals, spaces, theme, settings, run, props, shared, setShared, openOverlay, closeOverlay, nextCommand, notify } from "herdr";
 import { START_ITEMS, emeraldFrame, PIXEL } from "./menus.js";
@@ -10,7 +18,7 @@ import { ensureTrees, treeArt, treeReady } from "./art.js";
 import { NAMES, COUNT, nameOf, dexNo } from "./names.js";
 import { loadSprite, ensureIcons, iconPath, imageMagick } from "./sprites.js";
 import { playCry, playUrgent, playSfx } from "./cries.js";
-import { LEGENDS, nextLegendAfter, dayKey, fetchWeather, skyFx, BADGES, ELITE_FOUR, JOHTO, streakOf } from "./extras.js";
+import { LEGENDS, nextLegendAfter, dayKey, fetchWeather, skyFx, skyKey, BADGES, ELITE_FOUR, JOHTO, streakOf } from "./extras.js";
 import { TYPES } from "./types.js";
 import * as fsp from "fs/promises";
 import { EVOLVES } from "./evolutions.js";
@@ -161,6 +169,7 @@ const mix = (a, b, t) => "#" + hex(a).map((v, i) => Math.round(v + (hex(b)[i] - 
 
 // One path made of axis-aligned pixel runs: [[x0, y0, x1, y1], ...]
 function runsPath(runs) {
+  if (REC.on) return { runs };
   const b = PathBuilder.fill();
   for (const [x0, y0, x1, y1] of runs) b.move_to(x0, y0).line_to(x1, y0).line_to(x1, y1).line_to(x0, y1).close();
   return b.build();
@@ -195,7 +204,7 @@ function O(x, y, w, h, color, rows) {
   const el = div().absolute().left(S(x)).top(S(y)).w(w).h(h);
   if (w <= 4 && h <= 4) return el.bg(color);
   if (!globalThis.window) return el.bg(color);
-  return el.child(paint(runsPath(ellipseRuns(w, h, rows)), Background.solid(color)));
+  return el.child(paint(runsPath(ellipseRuns(w, h, rows)), BG.solid(color)));
 }
 
 // Scanline a polygon into pixel runs.
@@ -244,8 +253,8 @@ function sceneToday() {
   return SCENES[day % SCENES.length];
 }
 
-const rect = (x0, y0, x1, y1) => PathBuilder.fill().move_to(x0, y0).line_to(x1, y0).line_to(x1, y1).line_to(x0, y1).close().build();
-const paint = (path, bg) => globalThis.window.paint_path(path, bg).absolute().top(0).left(0).size_full();
+const rect = (x0, y0, x1, y1) => REC.on ? { runs: [[x0, y0, x1, y1]] } : PathBuilder.fill().move_to(x0, y0).line_to(x1, y0).line_to(x1, y1).line_to(x0, y1).close().build();
+const paint = (path, bg) => REC.on ? recPaint(path, bg) : globalThis.window.paint_path(path, bg).absolute().top(0).left(0).size_full();
 const rnd = (key) => { const r = hash(key); return [(r % 10000) / 10000, ((r >>> 12) % 1000) / 1000, r]; };
 
 // A rolling hill line in chunky 4px columns with a lit rim, closed down to `bottom`.
@@ -257,12 +266,12 @@ function hills(w, base, amp, bottom, f1, f2, phase, color) {
     rim.push([x, y, x + 2 * P, y + P]);
   }
   return div().absolute().inset_0()
-    .child(paint(runsPath(body), Background.solid(color)))
-    .child(paint(runsPath(rim), Background.solid(mix(color, "#ffffff", 0.16))));
+    .child(paint(runsPath(body), BG.solid(color)))
+    .child(paint(runsPath(rim), BG.solid(mix(color, "#ffffff", 0.16))));
 }
 
 function tri(x0, y0, x1, y1, x2, y2, color) {
-  return paint(runsPath(polyRuns([[x0, y0], [x1, y1], [x2, y2]])), Background.solid(color));
+  return paint(runsPath(polyRuns([[x0, y0], [x1, y1], [x2, y2]])), BG.solid(color));
 }
 
 function cloud(x, y, k, color) {
@@ -280,7 +289,7 @@ function scenery(sc, w, h, ground) {
     const y0 = S((i / BANDS) * skyH), y1 = S(((i + 1) / BANDS) * skyH);
     layer.child(div().absolute().left(0).right(0).top(y0).h(y1 - y0).bg(mix(sc.sky[0], sc.sky[1], i / (BANDS - 1))));
     if (i < BANDS - 1 && globalThis.window) layer.child(div().absolute().left(0).right(0).top(y1 - 2 * P).h(2 * P)
-      .child(paint(rect(0, 0, w, 2 * P), Background.checkerboard(mix(sc.sky[0], sc.sky[1], (i + 1) / (BANDS - 1)), P * zoom()))));
+      .child(paint(rect(0, 0, w, 2 * P), BG.checker(mix(sc.sky[0], sc.sky[1], (i + 1) / (BANDS - 1)), P * zoom()))));
   }
   const sunX = Math.max(40, w - 90);
   if (sc.stars) for (let i = 0; i < Math.floor(w / (sc.sunset ? 60 : 28)); i++) {
@@ -1634,10 +1643,13 @@ export default class PokemonAgents extends View {
         }
       })
       // the scenery: sky, stars, moon, hills and the grass they stand on
-      .child(scenery(scene, this.width, this.height, ground + 2))
+      .child(baked(`scenery:${scene.name}:${scene.trees ? treeReady(scene.name) : 0}`, this.width, this.height, zoom(), () => scenery(scene, this.width, this.height, ground + 2), () => this.cxRef?.notify()))
       // `herdr-app check` time-boxes a render; the holiday layer is the heaviest part, so checks skip it.
-      .when(!checking(), (el) => el.child(festive(eventsToday(), this.width, this.height, ground + 2)))
-      .child(skyFx(scene.name, this.width, this.height, ground + 2, this.weather, { timeOfDay: FEATURES.timeOfDay, weather: FEATURES.weather }));
+      .when(!checking(), (el) => { const evs = eventsToday(); return el.child(baked(`festive:${JSON.stringify(evs)}`, this.width, this.height, zoom(), () => festive(evs, this.width, this.height, ground + 2), () => this.cxRef?.notify())); })
+      .child((() => {
+        const opts = { timeOfDay: FEATURES.timeOfDay, weather: FEATURES.weather };
+        return baked(`sky:${skyKey(scene.name, this.weather, opts)}`, this.width, this.height, zoom(), () => skyFx(scene.name, this.width, this.height, ground + 2, this.weather, opts), () => this.cxRef?.notify());
+      })());
     this.renderWild(root, ground, scale);
     // friends: a pixel heart floats between them
     for (const x of this.friends ?? []) root.child(div().absolute().left(x - 5).w(10).h(9)

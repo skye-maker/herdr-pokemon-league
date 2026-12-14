@@ -1,5 +1,9 @@
 // Extras for the Pokémon strip: legendaries, time of day, live weather and trainer badges.
-import { div, image } from "gpui-kit";
+import { div as gpuiDiv, image as gpuiImage } from "gpui-kit";
+import { REC, recDiv, recImage } from "./bake.js";
+// recorders while bake.js bakes this layer
+const div = (...a) => (REC.on ? recDiv() : gpuiDiv(...a));
+const image = (path) => (REC.on ? recImage(path) : gpuiImage(path));
 import { weatherArt } from "./art.js";
 
 // #1-493 legendaries and mythicals: never handed out at random; they come as rare wild encounters.
@@ -51,6 +55,12 @@ export async function fetchWeather(place = "") {
 }
 
 // Time-of-day light and weather, drawn over the scene (under the Pokémon).
+// What skyFx draws depends on only this (bake.js keys its images by it).
+export function skyKey(scene, weather, opts) {
+  const kind = opts.weather && !INDOOR.has(scene) ? weather?.kind : null;
+  return JSON.stringify([scene, opts.timeOfDay ? tintNow(scene) : 0, opts.timeOfDay && night(), kind, kind ? weatherArt(kind === "snow" ? "snow" : "rain") : 0]);
+}
+
 export function skyFx(scene, w, h, ground, weather, opts) {
   const layer = div().absolute().inset_0();
   if (opts.timeOfDay) {
