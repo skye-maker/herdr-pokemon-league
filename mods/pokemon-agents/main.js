@@ -14,7 +14,7 @@ const BG = {
 import { h_flex, v_flex, InputState, Input } from "gpui-base";
 import { checking, home, exec, panes, agents, terminals, spaces, theme, settings, run, props, shared, setShared, openOverlay, closeOverlay, nextCommand, notify } from "herdr";
 import { START_ITEMS, emeraldFrame, PIXEL } from "./menus.js";
-import { ensureTrees, treeArt, treeReady } from "./art.js";
+import { ensureTrees, treeArt, treeReady, ensureWideWeather } from "./art.js";
 import { NAMES, COUNT, nameOf, dexNo } from "./names.js";
 import { loadSprite, ensureIcons, iconPath, imageMagick } from "./sprites.js";
 import { playCry, playUrgent, playSfx } from "./cries.js";
@@ -841,6 +841,7 @@ export default class PokemonAgents extends View {
       await ensureIcons(COUNT).catch(() => null);
       await ensureArt(magick).catch(() => null);
       await ensureTrees(magick, SCENES).catch(() => null);
+      await ensureWideWeather(magick).catch(() => null);
       // Other mods draw the sidebar art only once it exists (a missing image would stay blank).
       if (shared("pokemon-agents-art") !== 2) setShared("pokemon-agents-art", 2);
       cx.notify();

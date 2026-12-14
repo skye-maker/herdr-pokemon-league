@@ -33,6 +33,23 @@ export const badgeArt = (n) => `${REL}/badges/${n}.png`;
 export const typeArt = (n) => `${REL}/types/${n}.png`;
 export const weatherArt = (kind) => `${BUNDLED}/weather/${kind}.gif`;
 
+// The 128 px weather loops tiled into one wide strip: Herdr redraws every animated image each
+// frame, so one wide GIF costs a fraction of nine small ones. Same frames, same timing.
+export const WIDE_W = 1152, WIDE_H = 128;
+const wideMade = new Set();
+export const wideWeatherArt = (kind) => (wideMade.has(kind) ? `${REL}/weather-wide/${kind}-${WIDE_W}.gif` : null);
+export async function ensureWideWeather(magick) {
+  if (!magick) return;
+  const [cmd, ...pre] = magick.convert;
+  await fs.mkdir(`${DATA}/weather-wide`, { recursive: true });
+  for (const kind of ["rain", "snow"]) {
+    const out = `${DATA}/weather-wide/${kind}-${WIDE_W}.gif`;
+    if (!(await have(out))) await exec(cmd, [...pre, `${appHome()}/${BUNDLED}/weather/${kind}.gif`, "-coalesce", "-virtual-pixel", "tile",
+      "-set", "option:distort:viewport", `${WIDE_W}x${WIDE_H}`, "-distort", "SRT", "0", "+repage", "-loop", "0", out]).catch(() => null);
+    if (await have(out)) wideMade.add(kind);
+  }
+}
+
 // Game jingles: [file name in the DP library, seconds to keep (0 = all), bundled 8-bit stand-in].
 const JINGLES = {
   heal: ["Pokémon Healed.mp3", 0, "welcome"],

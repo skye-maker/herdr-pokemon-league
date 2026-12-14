@@ -4,7 +4,7 @@ import { REC, recDiv, recImage } from "./bake.js";
 // recorders while bake.js bakes this layer
 const div = (...a) => (REC.on ? recDiv() : gpuiDiv(...a));
 const image = (path) => (REC.on ? recImage(path) : gpuiImage(path));
-import { weatherArt } from "./art.js";
+import { weatherArt, wideWeatherArt, WIDE_W, WIDE_H } from "./art.js";
 
 // #1-493 legendaries and mythicals: never handed out at random; they come as rare wild encounters.
 export const LEGENDS = new Set([144, 145, 146, 150, 151, 243, 244, 245, 249, 250, 251, 377, 378, 379, 380, 381, 382, 383, 384, 385, 386, 480, 481, 482, 483, 484, 485, 486, 487, 488, 489, 490, 491, 492, 493]);
@@ -58,7 +58,7 @@ export async function fetchWeather(place = "") {
 // What skyFx draws depends on only this (bake.js keys its images by it).
 export function skyKey(scene, weather, opts) {
   const kind = opts.weather && !INDOOR.has(scene) ? weather?.kind : null;
-  return JSON.stringify([scene, opts.timeOfDay ? tintNow(scene) : 0, opts.timeOfDay && night(), kind, kind ? weatherArt(kind === "snow" ? "snow" : "rain") : 0]);
+  return JSON.stringify([scene, opts.timeOfDay ? tintNow(scene) : 0, opts.timeOfDay && night(), kind, kind ? wideWeatherArt(kind === "snow" ? "snow" : "rain") ?? weatherArt(kind === "snow" ? "snow" : "rain") : 0]);
 }
 
 export function skyFx(scene, w, h, ground, weather, opts) {
@@ -74,6 +74,8 @@ export function skyFx(scene, w, h, ground, weather, opts) {
   const kind = opts.weather && !INDOOR.has(scene) ? weather?.kind : null;
   if (kind === "rain" || kind === "storm" || kind === "snow") {
     const src = weatherArt(kind === "snow" ? "snow" : "rain");
+    const wide = wideWeatherArt(kind === "snow" ? "snow" : "rain");
+    if (wide) { for (let x = 0; x < w; x += WIDE_W) for (let y = 0; y < h; y += WIDE_H) layer.child(image(wide).absolute().left(x).top(y).w(WIDE_W).h(WIDE_H)); } else
     for (let x = 0; x < w; x += 128) for (let y = 0; y < h; y += 128) layer.child(image(src).absolute().left(x).top(y).w(128).h(128));
     if (kind !== "snow") layer.child(div().absolute().inset_0().bg("#10203018"));
     if (kind === "storm") layer.child(div().absolute().inset_0().bg("#ffffff").loop("opacity", { from: 0, to: 0.14, period: 6000, easing: "ease-in" }));
