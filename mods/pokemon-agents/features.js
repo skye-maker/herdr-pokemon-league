@@ -30,6 +30,7 @@ export const FEATURES = {
   spotlight: true, // the agent you're in hops in front of the others
   unown: true, // on rare days (and holidays) a row of Unown spells a word in the sky; click to find them
   rotate: true, // a fully evolved Pokémon that has been on your team a week retires to the PC box; a new one joins at Lv 5
+  townPictures: true, // pane headers show a small framed picture of the space's town (needs townBackdrops)
   townBackdrops: true, // chats take a tint of the space's town, pane headers show its picture (needs pokemon-spaces or spaceTowns)
 };
 

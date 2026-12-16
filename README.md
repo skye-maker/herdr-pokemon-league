@@ -101,7 +101,7 @@ Your choices go in `~/.config/herdr-app/data/pokemon-agents/settings.json`, so u
 - `trainerSprite`: `brendan` or `may`, for the sidebar header.
 - `emeraldMenus`: `false` drops the cream Emerald menu boxes and ▶ cursor for plain titles.
 - `hpCompactAt`: for Hermes agents, the context % at which they compact (Hermes' `compression.threshold`, 50 by default); HP runs out there. Claude Code and Codex report their own.
-- `townTint`: how much of the badge's type colour goes into the chat background (0.18 default, 0 for none; turn the town looks off with `"features": { "townBackdrops": false }`).
+- `townTint`: how much of the badge's type colour goes into the chat background (0.18 default, 0 for none; turn the town looks off with `"features": { "townBackdrops": false }`, or only the pane-header town picture with `"townPictures": false`).
 - `birthday`: `MM-DD`. A tiered cake shows all that month, with balloons, confetti and a banner on the day.
 
 The mod plays its own sounds for "needs you" and "finished". To avoid hearing Herdr's sound as well, point Herdr's at the bundled silent file in `~/.config/herdr-app/settings.json`:

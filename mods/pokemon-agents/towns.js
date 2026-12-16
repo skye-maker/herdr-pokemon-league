@@ -7,7 +7,7 @@
 // background (settings.json "townTint"); without a badge, the town map's average colour.
 import { exec, appHome, layout, run, spaces, shared, setShared } from "herdr";
 import * as fs from "fs/promises";
-import { CONFIG } from "./features.js";
+import { CONFIG, FEATURES } from "./features.js";
 
 const REL = "data/pokemon-agents/towns";
 const DIR = `${appHome()}/${REL}`;
@@ -100,7 +100,7 @@ export async function applyTownBackdrop(magick, themeBg) {
   try {
     const town = townOf(space);
     const art = town ? await townArt(town, magick) : null;
-    const want = art ? { town, thumb: art.thumb } : null;
+    const want = art && FEATURES.townPictures ? { town, thumb: art.thumb } : null;
     if (JSON.stringify(shared("pokemon-agents-town") ?? null) !== JSON.stringify(want)) setShared("pokemon-agents-town", want);
     const tree = layout();
     const root = tree?.root ?? tree;
