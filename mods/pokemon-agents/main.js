@@ -23,14 +23,16 @@ import { TYPES } from "./types.js";
 import * as fsp from "fs/promises";
 import { EVOLVES } from "./evolutions.js";
 import { applyTownBackdrop } from "./towns.js";
-import { FEATURES, CONFIG, loadSettings, FORCE_SHINY, XP_PER_TURN, PREVIEW_TAGS } from "./features.js";
+import { FEATURES, CONFIG, loadSettings, FORCE_SHINY, XP_PER_TURN, PREVIEW_TAGS, ROTATE_DAYS } from "./features.js";
 import { ensureArt, sqIcon, badgeArt, typeArt } from "./art.js";
 
 // ---- levels, shinies and the Pokédex (saved in shared state) ---------------------
 const XP_KEY = "pokemon-agents-xp"; // { <pane>: finished turns }
 const SHINY_KEY = "pokemon-agents-shiny"; // { <pane>: true }
 const BOX_KEY = "pokemon-agents-box"; // [{ id, xp, shiny, tag, at }]: Pokémon whose agent closed, waiting for a new one
+const BOX_MAX = 150; // oldest PC box entries drop off past this (the Pokédex keeps them)
 const BOX_AFTER = 2 * 60 * 1000; // an agent gone this long has closed (not just a restart blip)
+const FINAL_KEY = "pokemon-agents-final"; // { <pane>: { id, since } }: when the pane's Pokémon reached its final form
 const TURN_KEY = "pokemon-agents-turns"; // { <pane>: finished turns already turned into XP }
 const DEX_KEY = "pokemon-agents-dex";
 const WILD_KEY = "pokemon-agents-wild"; // today's wild Pokémon: { day, id, shiny, at, legend, caught, announced }
@@ -106,6 +108,38 @@ function assign(list) {
     used.add(id);
   }
   return { ids, fresh };
+}
+
+// Base forms (nothing evolves into them), legendaries left out.
+let BASES = null;
+function bases() {
+  if (BASES) return BASES;
+  const into = new Set();
+  for (const opts of Object.values(EVOLVES)) for (const [next] of opts) into.add(next);
+  BASES = [];
+  for (let id = 1; id <= COUNT; id++) if (!into.has(id) && !LEGENDS.has(id)) BASES.push(id);
+  return BASES;
+}
+// Every species in a base form's line (itself and everything it can evolve into).
+function lineOf(id, out = new Set()) {
+  if (out.has(id)) return out;
+  out.add(id);
+  for (const [next] of EVOLVES[id] ?? []) lineOf(next, out);
+  return out;
+}
+const isFinal = (id) => !(EVOLVES[id]?.length);
+// A new teammate to work on: a base form you haven't seen, else one whose line still has
+// Pokémon you haven't seen, else any base form. Never one already on the team.
+function newcomer(seed, used) {
+  const dex = obj(DEX_KEY);
+  const free = bases().filter((id) => !used.has(id));
+  const pools = [
+    free.filter((id) => !dex[id]),
+    free.filter((id) => [...lineOf(id)].some((x) => !dex[x])),
+    free,
+  ];
+  const pool = pools.find((p) => p.length) ?? [];
+  return pool.length ? pool[hash(seed) % pool.length] : null;
 }
 
 function tabsById() {
@@ -913,10 +947,12 @@ export default class PokemonAgents extends View {
       if (picks[pane]) box.push({ id: picks[pane], xp: xp[pane], shiny: !!shinies[pane], tag: this.tags?.[pane] ?? null, at: now });
       delete xp[pane]; delete shinies[pane]; delete this.missing[pane];
     }
+    const fin = obj(FINAL_KEY);
+    if (gone.some((p) => fin[p])) { for (const p of gone) delete fin[p]; setShared(FINAL_KEY, { ...fin }); }
     const seen = obj(TURN_KEY);
     for (const pane of gone) delete seen[pane];
     setShared(TURN_KEY, { ...seen });
-    setShared(BOX_KEY, box.slice(-60));
+    setShared(BOX_KEY, box.slice(-BOX_MAX));
     setShared(XP_KEY, { ...xp });
     setShared(SHINY_KEY, { ...shinies });
   }
@@ -924,14 +960,14 @@ export default class PokemonAgents extends View {
   // A new agent takes a Pokémon out of the box: the one from the same space first, else the highest level.
   unbox(list, fresh) {
     let box = Array.isArray(shared(BOX_KEY)) ? [...shared(BOX_KEY)] : [];
-    if (!box.length) return;
+    if (!box.some((m) => !m.retired)) return;
     const xp = obj(XP_KEY), shinies = obj(SHINY_KEY);
     for (const pane of Object.keys(fresh)) {
-      if (!box.length) break;
+      if (!box.some((m) => !m.retired)) break; // retired ones only come back if you swap them in yourself
       const a = list.find((x) => x.pane === pane);
       const tag = a?.space_name ?? null;
       // same space first, then the highest level
-      const score = (m) => (tag && m.tag === tag ? 1e9 : 0) + m.xp;
+      const score = (m) => (m.retired ? -1e12 : 0) + (tag && m.tag === tag ? 1e9 : 0) + m.xp;
       const i = box.reduce((best, m, k) => (score(m) > score(box[best]) ? k : best), 0);
       const [m] = box.splice(i, 1);
       fresh[pane] = m.id;
@@ -943,6 +979,58 @@ export default class PokemonAgents extends View {
     setShared(BOX_KEY, box);
     setShared(XP_KEY, { ...xp });
     setShared(SHINY_KEY, { ...shinies });
+  }
+
+  // A fully evolved Pokémon that has been on the team ROTATE_DAYS retires to the PC box, and its
+  // agent starts over with a new base-form Pokémon at Lv 5, so the Pokédex keeps filling up.
+  rotate(list, ids, tabs, now) {
+    if (!FEATURES.rotate || !FEATURES.levels || checking()) return;
+    const had = shared(FINAL_KEY);
+    const first = !had || typeof had !== "object"; // first run: date the team from when each species joined the Pokédex
+    const fin = first ? {} : { ...had };
+    const dex = obj(DEX_KEY);
+    let changed = first;
+    for (const a of list) {
+      if (!a.pane || !ids[a.address]) continue;
+      const id = ids[a.address];
+      if (!isFinal(id)) { if (fin[a.pane]) { delete fin[a.pane]; changed = true; } continue; }
+      if (fin[a.pane]?.id !== id) { fin[a.pane] = { id, since: first ? Math.min(now, dex[id]?.first ?? now) : now }; changed = true; }
+    }
+    // One at a time, and never in the middle of a turn.
+    const due = list.find((a) => a.pane && fin[a.pane] && a.status !== "working" && !FAINTED.has(a.pane) && now - fin[a.pane].since >= ROTATE_DAYS * 864e5);
+    if (due) {
+      const old = ids[due.address];
+      const next = newcomer(`${due.pane}:rotate:${now}`, new Set(Object.values(ids)));
+      if (next) {
+        const xp = obj(XP_KEY), shinies = obj(SHINY_KEY);
+        const oldXp = xp[due.pane] || 0, wasShiny = !!shinies[due.pane];
+        const box = Array.isArray(shared(BOX_KEY)) ? [...shared(BOX_KEY)] : [];
+        box.push({ id: old, xp: oldXp, shiny: wasShiny, tag: due.space_name ?? null, at: now, retired: true });
+        xp[due.pane] = 0;
+        const shiny = FEATURES.shiny && hash(`${due.pane}:${next}:shiny`) % shinyOdds() === 0;
+        if (shiny) shinies[due.pane] = true; else delete shinies[due.pane];
+        savePicks({ [due.pane]: next });
+        setShared(BOX_KEY, box.slice(-BOX_MAX));
+        setShared(XP_KEY, { ...xp });
+        setShared(SHINY_KEY, { ...shinies });
+        delete fin[due.pane];
+        changed = true;
+        ids[due.address] = next;
+        this.meet(next, shiny);
+        const tr = trainer();
+        saveTrainer({ ...tr, retired: (tr.retired || 0) + 1 });
+        notify({
+          title: `${wasShiny ? "★ " : ""}${nameOf(old)} is taking a well-earned rest`,
+          body: `After a week fully evolved, ${tagOf(due, tabs)}'s ${nameOf(old)} (Lv ${levelOf(oldXp)}) moved to the PC box. ${shiny ? "★ " : ""}${nameOf(next)} joined the team at Lv 5.`,
+          level: "success",
+          icon: sqIcon(next),
+          timeout: 15000,
+          action: { name: "pane.focus", args: { pane: due.pane } },
+        });
+        if (FEATURES.sounds) playSfx("caught", 0); else playCry(next).catch(() => null);
+      }
+    }
+    if (changed) setShared(FINAL_KEY, fin);
   }
 
   meet(id, shiny) {
@@ -1084,7 +1172,7 @@ export default class PokemonAgents extends View {
       this.catchAt = null;
       const box = Array.isArray(shared(BOX_KEY)) ? [...shared(BOX_KEY)] : [];
       box.push({ id: w.id, xp: 0, shiny: !!w.shiny, tag: null, at: Date.now() });
-      setShared(BOX_KEY, box.slice(-60));
+      setShared(BOX_KEY, box.slice(-BOX_MAX));
       setShared(WILD_KEY, { ...w, caught: true });
       this.meet(w.id, !!w.shiny);
       const tr = trainer();
@@ -1454,7 +1542,10 @@ export default class PokemonAgents extends View {
     const tabs = tabsById();
     const { ids, fresh } = assign(list);
     if (FEATURES.levels) this.boxClosed(list, now);
-    if (Object.keys(fresh).length && FEATURES.levels) this.unbox(list, fresh);
+    if (Object.keys(fresh).length && FEATURES.levels) {
+      this.unbox(list, fresh);
+      for (const a of list) if (a.pane && fresh[a.pane]) ids[a.address] = fresh[a.pane]; // so the Pokédex doesn't log the pick it replaced
+    }
     if (Object.keys(fresh).length) {
       savePicks(fresh); // keeps new agents' Pokémon stable
       // A new agent: 1 in 100 is shiny; either way it goes in the Pokédex.
@@ -1489,6 +1580,7 @@ export default class PokemonAgents extends View {
     }
     if (this.magick) for (const a of list) if (ids[a.address]) this.want(ids[a.address], cx, isShiny(a.pane));
     const turns = FEATURES.levels ? this.syncTurns(list, ids, tabs) : {};
+    this.rotate(list, ids, tabs, now);
     // An agent that just finished (and nobody is looking at it) calls out with its Pokémon's cry.
     for (const a of list) {
       const prev = this.lastStatus[a.address];
@@ -1806,6 +1898,8 @@ export default class PokemonAgents extends View {
     xp[a.pane] = m.xp || 0;
     if (m.shiny) shinies[a.pane] = true; else delete shinies[a.pane];
     savePicks({ [a.pane]: m.id });
+    const fin = obj(FINAL_KEY);
+    if (fin[a.pane]) { delete fin[a.pane]; setShared(FINAL_KEY, { ...fin }); } // a week starts again from the swap
     setShared(XP_KEY, { ...xp });
     setShared(SHINY_KEY, { ...shinies });
     setShared(BOX_KEY, box);
@@ -1836,7 +1930,7 @@ export default class PokemonAgents extends View {
       .child(h_flex().items_center().justify_between()
         .child(v_flex().gap(2)
           .child(div().text_size(15).font_bold().child("Pokédex"))
-          .child(div().text_size(11.5).text_color("#9fb0d8").child(`Seen ${seen.length} of ${COUNT}${shinies ? ` · ★ ${shinies} shiny` : ""}`)))
+          .child(div().text_size(11.5).text_color("#9fb0d8").child(`Seen ${seen.length} of ${COUNT} · ${seen.filter(isFinal).length} fully evolved${shinies ? ` · ★ ${shinies} shiny` : ""}`)))
         .child(div().text_size(11).text_color("#7f8fb8").child("Esc")))
       .when(FEATURES.trainer, (el) => {
         const tr = trainer();
@@ -1882,7 +1976,7 @@ export default class PokemonAgents extends View {
           this.sel === a.pane, (_e, cx) => { this.sel = this.sel === a.pane ? null : a.pane; cx.notify(); })))))
       .when(pc.length > 0, (el) => el.child(box(v_flex().p(10).gap(6))
         .child(div().text_size(11).font_semibold().text_color("#9fb0d8").child(`PC BOX (${pc.length}) · new agents pick from here too, same space first`))
-        .child(h_flex().flex_wrap().gap(6).children(pc.map((m, i) => card(`box-${i}`, m.id, `${m.shiny ? "★ " : ""}${nameOf(m.id)} Lv ${levelOf(m.xp)}`, shownTag(m.tag) ?? "",
+        .child(h_flex().flex_wrap().gap(6).children(pc.map((m, i) => card(`box-${i}`, m.id, `${m.shiny ? "★ " : ""}${nameOf(m.id)} Lv ${levelOf(m.xp)}`, m.retired ? "Retired" : shownTag(m.tag) ?? "",
           false, (_e, cx) => { const a = team.find((x) => x.pane === this.sel); if (a) this.swap(a, i); cx.notify(); }))))))
       .child(div().flex_1().min_h(0).overflow_y_scrollbar().child(
         h_flex().flex_wrap().gap(6).children(seen.map((id) => box(v_flex()).w(92).h(102).flex_none().items_center().justify_center().gap(1)

@@ -28,6 +28,7 @@ export const FEATURES = {
   wrapup: true, // Friday from 3pm the weekly wrap-up opens once (pokemon-agents.wrap)
   fainted: true, // an agent whose program exited faints; click it to restart it
   spotlight: true, // the agent you're in hops in front of the others
+  rotate: true, // a fully evolved Pokémon that has been on your team a week retires to the PC box; a new one joins at Lv 5
   townBackdrops: true, // chats take a tint of the space's town, pane headers show its picture (needs pokemon-spaces or spaceTowns)
 };
 
@@ -63,4 +64,5 @@ export function loadSettings() {
 // Test aids (leave as they are): shiny panes, XP per finished turn, stand-in labels for screenshots.
 export const FORCE_SHINY = [];
 export const XP_PER_TURN = 1;
+export const ROTATE_DAYS = 7; // days a fully evolved Pokémon stays on the team before it retires
 export const PREVIEW_TAGS = null; // e.g. ["api", "docs", "web"]

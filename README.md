@@ -22,6 +22,7 @@ Built on [mathieucroset/herdr-pokemon-agents](https://github.com/mathieucroset/h
 - **Your team:** one Pokémon per agent. Right-click one to choose which; click to jump to its agent. The agent you're in hops in front of the others.
 - **Levels and evolution:** Lv 5 plus 1 level per finished turn. Pokémon evolve at their game level (stone, trade and friendship evolutions at Lv 20 or 36).
 - **PC Box:** close an agent and its Pokémon waits in the box with its level. The next new agent takes it back out, from the same space first.
+- **Retiring:** a fully evolved Pokémon that has been on your team for a week retires to the PC Box, and its agent starts over with a new first-stage Pokémon at Lv 5 (one you haven't seen, when there is one), so you work through the whole Pokédex. Switch off with `"features": { "rotate": false }`.
 - **Shinies:** 1 in 100 new agents, with sparkles and a ★.
 - **Wild Pokémon:** one wanders by each day between 9am and 4pm. Click it to catch it.
 - **Legendaries:** never handed out at random. One appears as the day's wild Pokémon at 250, 500 and 1,000 total turns, then every 500.

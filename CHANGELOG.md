@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.0 (2026-12-16)
+
+- Retiring: a fully evolved Pokémon that has been on your team for a week moves to the PC Box (marked Retired), and its agent starts over with a new first-stage Pokémon at Lv 5, preferring ones you haven't seen. Switch: `rotate`; days: `ROTATE_DAYS`.
+- New agents no longer take retired Pokémon out of the box; swap them back in from the Pokédex.
+- The Pokédex header counts fully evolved Pokémon seen. The PC Box holds up to 150.
+- Fix: an agent that takes a Pokémon out of the PC Box no longer logs the random pick it replaced in the Pokédex.
+
 ## 1.1.0 (2026-12-10)
 
 - Holiday decorations go up 30 days ahead (at most two holidays at once).
