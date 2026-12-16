@@ -2,6 +2,7 @@
 
 ## 1.2.0 (2026-12-16)
 
+- Unown messages: on holidays, your birthday, dates you pick (`unownWords`) and about one weekday in seven, Emerald's Unown spell a word across the sky, translated beside it. Click to find them; the Pokédex counts Unown forms seen. Switch: `unown`; preview with `FORCE_UNOWN`.
 - Retiring: a fully evolved Pokémon that has been on your team for a week moves to the PC Box (marked Retired), and its agent starts over with a new first-stage Pokémon at Lv 5, preferring ones you haven't seen. Switch: `rotate`; days: `ROTATE_DAYS`.
 - New agents no longer take retired Pokémon out of the box; swap them back in from the Pokédex.
 - The Pokédex header counts fully evolved Pokémon seen. The PC Box holds up to 150.

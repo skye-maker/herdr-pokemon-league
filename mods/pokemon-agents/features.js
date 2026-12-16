@@ -28,6 +28,7 @@ export const FEATURES = {
   wrapup: true, // Friday from 3pm the weekly wrap-up opens once (pokemon-agents.wrap)
   fainted: true, // an agent whose program exited faints; click it to restart it
   spotlight: true, // the agent you're in hops in front of the others
+  unown: true, // on rare days (and holidays) a row of Unown spells a word in the sky; click to find them
   rotate: true, // a fully evolved Pokémon that has been on your team a week retires to the PC box; a new one joins at Lv 5
   townBackdrops: true, // chats take a tint of the space's town, pane headers show its picture (needs pokemon-spaces or spaceTowns)
 };
@@ -39,6 +40,7 @@ export const CONFIG = {
   ffmpeg: "", // path to ffmpeg if it isn't on Herdr's PATH (needed for cries and game jingles)
   birthday: "", // "MM-DD": a tiered cake all that month, confetti and a banner on the day
   spaceTowns: {}, // space name -> town (e.g. "Pallet Town"); pokemon-spaces shows it and the chat panes show its map
+  unownWords: {}, // "MM-DD" -> word the Unown spell that day (letters, spaces, ! and ?)
   townTint: 0.18, // how much of the town's colour goes into the chat background (0 = none)
 };
 
@@ -64,5 +66,6 @@ export function loadSettings() {
 // Test aids (leave as they are): shiny panes, XP per finished turn, stand-in labels for screenshots.
 export const FORCE_SHINY = [];
 export const XP_PER_TURN = 1;
+export const FORCE_UNOWN = null; // e.g. "SHIP IT" to show the Unown today
 export const ROTATE_DAYS = 7; // days a fully evolved Pokémon stays on the team before it retires
 export const PREVIEW_TAGS = null; // e.g. ["api", "docs", "web"]

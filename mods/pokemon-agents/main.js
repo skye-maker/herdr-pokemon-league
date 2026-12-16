@@ -23,7 +23,8 @@ import { TYPES } from "./types.js";
 import * as fsp from "fs/promises";
 import { EVOLVES } from "./evolutions.js";
 import { applyTownBackdrop } from "./towns.js";
-import { FEATURES, CONFIG, loadSettings, FORCE_SHINY, XP_PER_TURN, PREVIEW_TAGS, ROTATE_DAYS } from "./features.js";
+import { FEATURES, CONFIG, loadSettings, FORCE_SHINY, XP_PER_TURN, PREVIEW_TAGS, ROTATE_DAYS, FORCE_UNOWN } from "./features.js";
+import { ensureUnown, unownArt, unownWordToday, formOf, FORMS } from "./unown.js";
 import { ensureArt, sqIcon, badgeArt, typeArt } from "./art.js";
 
 // ---- levels, shinies and the Pokédex (saved in shared state) ---------------------
@@ -33,6 +34,7 @@ const BOX_KEY = "pokemon-agents-box"; // [{ id, xp, shiny, tag, at }]: Pokémon 
 const BOX_MAX = 150; // oldest PC box entries drop off past this (the Pokédex keeps them)
 const BOX_AFTER = 2 * 60 * 1000; // an agent gone this long has closed (not just a restart blip)
 const FINAL_KEY = "pokemon-agents-final"; // { <pane>: { id, since } }: when the pane's Pokémon reached its final form
+const UNOWN_KEY = "pokemon-agents-unown"; // { day, found, forms: [letters seen], words: [words found] }
 const TURN_KEY = "pokemon-agents-turns"; // { <pane>: finished turns already turned into XP }
 const DEX_KEY = "pokemon-agents-dex";
 const WILD_KEY = "pokemon-agents-wild"; // today's wild Pokémon: { day, id, shiny, at, legend, caught, announced }
@@ -876,6 +878,7 @@ export default class PokemonAgents extends View {
       await ensureArt(magick).catch(() => null);
       await ensureTrees(magick, SCENES).catch(() => null);
       await ensureWideWeather(magick).catch(() => null);
+      if (FEATURES.unown) await ensureUnown(magick).catch(() => null);
       // Other mods draw the sidebar art only once it exists (a missing image would stay blank).
       if (shared("pokemon-agents-art") !== 2) setShared("pokemon-agents-art", 2);
       cx.notify();
@@ -1708,6 +1711,62 @@ export default class PokemonAgents extends View {
           .child(div().text_size(10.5).text_color("#ffffff").child(this.catchAt ? "..." : label)))));
   }
 
+  // ---- Unown messages (unown.js) ----
+
+  unownToday() {
+    if (!FEATURES.unown || checking()) return null;
+    const day = dayKey();
+    if (this.unownDay !== day) { this.unownDay = day; this.unownWord = unownWordToday(eventsToday(), FORCE_UNOWN); }
+    const st = obj(UNOWN_KEY);
+    if (!this.unownWord || (st.day === day && st.found)) return null;
+    return this.unownWord;
+  }
+
+  // The letters bob in the sky, each on its own beat, so the word ripples.
+  renderUnown(root) {
+    const word = this.unownToday();
+    if (!word) return;
+    const GAP = 3, SPACE = 12;
+    const glyphs = [...word].map((ch) => (ch === " " ? null : unownArt(formOf(ch))));
+    if (glyphs.some((g, i) => !g && word[i] !== " ")) return; // art not downloaded yet
+    const total = glyphs.reduce((a, g) => a + (g ? g.w + GAP : SPACE), -GAP);
+    const caption = `“${word}”`;
+    const capW = caption.length * 6.5 + 14;
+    let x = Math.round((this.width - total - capW - 8) / 2);
+    const maxH = Math.max(...glyphs.filter(Boolean).map((g) => g.h));
+    const TOP = 10; // below the holiday lights
+    // Unown script is hard to read, so the word is written out beside it, like a Pokédex translation.
+    root.child(h_flex().absolute().left(x + total + 8).top(TOP + maxH / 2 - 8).h(16).px(6).rounded(2).items_center()
+      .bg("#1a1f3ae6").border_1().border_color("#b9c6f0").child(div().text_size(10.5).text_color("#ffffff").child(caption)));
+    glyphs.forEach((g, i) => {
+      if (!g) { x += SPACE; return; }
+      const top = TOP + (maxH - g.h) / 2;
+      root.child(div().id(`unown-${i}`).absolute().left(x).w(g.w).h(g.h).cursor_pointer()
+        .loop("top", { from: top, to: top + 5, period: 1500 + ((i * 170) % 700) })
+        .on_click((_e, cx) => this.findUnown(cx, word))
+        .child(image(g.path).w(g.w).h(g.h)));
+      x += g.w + GAP;
+    });
+  }
+
+  findUnown(cx, word) {
+    const st = obj(UNOWN_KEY);
+    const day = dayKey();
+    if (st.day === day && st.found) return;
+    const letters = [...new Set([...word].map(formOf).filter(Boolean))];
+    const forms = [...new Set([...(st.forms ?? []), ...letters])];
+    const fresh = letters.filter((f) => !(st.forms ?? []).includes(f)).length;
+    setShared(UNOWN_KEY, { day, found: true, forms, words: [...(st.words ?? []), word].slice(-60) });
+    this.meet(201, false);
+    notify({
+      title: `The Unown spelled "${word}"`,
+      body: `Unown is in your Pokédex. ${fresh ? `${fresh} new letter${fresh === 1 ? "" : "s"}: ` : ""}you've seen ${forms.length} of ${FORMS.length} Unown forms.`,
+      level: "success", icon: sqIcon(201), timeout: 12000,
+    });
+    if (FEATURES.sounds) playCry(201).catch(() => null);
+    cx.notify();
+  }
+
   renderStrip(cx) {
     const t = theme();
     const configuredScale = props()?.scale;
@@ -1744,6 +1803,7 @@ export default class PokemonAgents extends View {
         return baked(`sky:${skyKey(scene.name, this.weather, opts)}`, this.width, this.height, zoom(), () => skyFx(scene.name, this.width, this.height, ground + 2, this.weather, opts), () => this.cxRef?.notify());
       })());
     this.renderWild(root, ground, scale);
+    this.renderUnown(root);
     // friends: a pixel heart floats between them
     for (const x of this.friends ?? []) root.child(div().absolute().left(x - 5).w(10).h(9)
       .loop("top", { from: ground - 58, to: ground - 64, period: 1600 })
@@ -1930,7 +1990,7 @@ export default class PokemonAgents extends View {
       .child(h_flex().items_center().justify_between()
         .child(v_flex().gap(2)
           .child(div().text_size(15).font_bold().child("Pokédex"))
-          .child(div().text_size(11.5).text_color("#9fb0d8").child(`Seen ${seen.length} of ${COUNT} · ${seen.filter(isFinal).length} fully evolved${shinies ? ` · ★ ${shinies} shiny` : ""}`)))
+          .child(div().text_size(11.5).text_color("#9fb0d8").child(`Seen ${seen.length} of ${COUNT} · ${seen.filter(isFinal).length} fully evolved${shinies ? ` · ★ ${shinies} shiny` : ""}${obj(UNOWN_KEY).forms?.length ? ` · Unown ${obj(UNOWN_KEY).forms.length}/${FORMS.length}` : ""}`)))
         .child(div().text_size(11).text_color("#7f8fb8").child("Esc")))
       .when(FEATURES.trainer, (el) => {
         const tr = trainer();
