@@ -97,7 +97,7 @@ Your choices go in `~/.config/herdr-app/data/pokemon-agents/settings.json`, so u
 - `spaceLooks`: give each space its own theme while it's shown; `"*"` covers the rest.
 - `weatherPlace`: a city for the weather. If it's empty, wttr.in guesses from your connection.
 - `ffmpeg`: where ffmpeg is, if Herdr can't find it on its own.
-- `spaceBadges`, `spaceTowns`, `pcNames` (pokemon-spaces): by space or computer name. Without them, spaces get Hoenn's gym towns, picked so neighbouring spaces look different (Mauville, Dewford, Fortree...), and each shows its town's gym badge (Dynamo, Knuckle, Feather...); a space whose town has no gym gets a Kanto or Johto badge; Kanto, Johto and Sinnoh towns and badges work by name too, this computer is Player's PC and others are Bill's PC, Lanette's PC and so on.
+- `spaceBadges`, `spaceTowns`, `pcNames` (pokemon-spaces): by space or computer name. Without them, spaces get Hoenn's gym towns, picked so neighbouring spaces look different (Mauville, Dewford, Fortree...), spaces on this computer (Player's PC) get a random badge from Kanto, Johto, Hoenn or Sinnoh (no repeats, kept per space), and spaces on other machines show their town's gym badge (Dynamo, Knuckle, Feather...); a space whose town has no gym gets a Kanto or Johto badge; Kanto, Johto and Sinnoh towns and badges work by name too, this computer is Player's PC and others are Bill's PC, Lanette's PC and so on.
 - `trainerSprite`: `brendan` or `may`, for the sidebar header.
 - `emeraldMenus`: `false` drops the cream Emerald menu boxes and ▶ cursor for plain titles.
 - `hpCompactAt`: for Hermes agents, the context % at which they compact (Hermes' `compression.threshold`, 50 by default); HP runs out there. Claude Code and Codex report their own.

@@ -12,12 +12,16 @@ import { spaces, machines, panes, run, openOverlay, exec, hc, theme, shared, set
 
 // ---- Pokémon dressing -------------------------------------------------------------
 // Your choices, from ~/.config/herdr-app/data/pokemon-agents/settings.json (all optional):
-//   "spaceBadges": { "work": "Stone" }        badge name, or PokeAPI number 1-24 (Kanto 1-8, Johto 9-16, Hoenn 17-24)
+//   "spaceBadges": { "work": "Stone" }        badge name, or PokeAPI number 1-32 (Kanto 1-8, Johto 9-16, Hoenn 17-24, Sinnoh 25-32)
 //   "spaceTowns":  { "work": "Littleroot Town" }
 //   "pcNames":     { "This computer": "Player's PC", "hd1": "Bill's PC" }
-// Badge numbers are PokeAPI's: Kanto 1-8, Johto 9-16, Hoenn 17-24. A space shows its town's gym badge (Emerald).
+// Badge numbers are PokeAPI's: Kanto 1-8, Johto 9-16, Hoenn 17-24, Sinnoh 25-32.
+// Spaces on this computer (Player's PC) get a random badge from all four regions, kept per space;
+// spaces on other machines show their town's gym badge (Emerald).
 const BADGE_NAMES = ["Boulder", "Cascade", "Thunder", "Rainbow", "Soul", "Marsh", "Volcano", "Earth", "Zephyr", "Hive", "Plain", "Fog", "Storm", "Mineral", "Glacier", "Rising",
-  "Stone", "Knuckle", "Dynamo", "Heat", "Balance", "Feather", "Mind", "Rain"];
+  "Stone", "Knuckle", "Dynamo", "Heat", "Balance", "Feather", "Mind", "Rain", "Coal", "Forest", "Cobble", "Fen", "Relic", "Mine", "Icicle", "Beacon"];
+const REGIONS = ["Kanto", "Johto", "Hoenn", "Sinnoh"];
+const regionOf = (n) => REGIONS[Math.floor((n - 1) / 8)] ?? "";
 const BADGE_ORDER = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]; // for towns without a Hoenn gym
 // Hoenn's eight gym towns first, each with the badge its gym gives (PokeAPI numbers), ordered so
 // spaces next to each other get very different colours; then the towns without a gym.
@@ -38,11 +42,20 @@ function dress(sp) {
   let saved = shared(DRESS) ?? {};
   if (saved.region !== "hoenn") saved = {}; // made before the Hoenn switch: hand them out again
   else if (saved.townOrder !== TOWN_ORDER) saved = { region: "hoenn" }; // new town order: hand towns (and spare badges) out again
-  const badges = { ...(saved.badges ?? {}) }, towns = { ...(saved.towns ?? {}) };
+  const badges = { ...(saved.badges ?? {}) }, towns = { ...(saved.towns ?? {}) }, random = { ...(saved.random ?? {}) };
   const ids = new Set(sp.map((s) => s.id));
   let changed = false;
   for (const k of Object.keys(badges)) if (!ids.has(k)) { delete badges[k]; delete towns[k]; changed = true; }
+  for (const k of Object.keys(random)) if (!ids.has(k)) { delete random[k]; changed = true; }
   for (const s of sp) {
+    // Player's PC: a random badge from any of the four regions, none twice while there are spare ones.
+    if (!s.machine && !random[s.id]) {
+      const used = new Set(Object.values(random));
+      const free = BADGE_NAMES.map((_, i) => i + 1).filter((n) => !used.has(n));
+      const pool = free.length ? free : BADGE_NAMES.map((_, i) => i + 1);
+      random[s.id] = pool[Math.floor(Math.random() * pool.length)];
+      changed = true;
+    }
     if (!badges[s.id]) {
       const used = new Set(Object.values(badges));
       badges[s.id] = BADGE_ORDER.find((n) => !used.has(n)) ?? BADGE_ORDER[Object.keys(badges).length % BADGE_ORDER.length];
@@ -54,11 +67,12 @@ function dress(sp) {
       changed = true;
     }
   }
-  if (changed || saved.region !== "hoenn" || saved.townOrder !== TOWN_ORDER) setShared(DRESS, { region: "hoenn", townOrder: TOWN_ORDER, badges, towns });
-  return { badges, towns };
+  if (changed || saved.region !== "hoenn" || saved.townOrder !== TOWN_ORDER) setShared(DRESS, { region: "hoenn", townOrder: TOWN_ORDER, badges, towns, random });
+  return { badges, towns, random };
 }
-// The badge of the space's town's gym; a town without a gym keeps a badge from the other regions.
-const spaceBadge = (w, d) => badgeNo(settings().spaceBadges?.[w.name] ?? 0) || GYMS[spaceTown(w, d)] || d.badges[w.id] || 1;
+// Player's PC: its random badge. Other machines: the badge of the space's town's gym; a town
+// without a gym keeps a badge from the other regions.
+const spaceBadge = (w, d) => badgeNo(settings().spaceBadges?.[w.name] ?? 0) || (!w.machine && d.random?.[w.id]) || GYMS[spaceTown(w, d)] || d.badges[w.id] || 1;
 const spaceTown = (w, d) => settings().spaceTowns?.[w.name] ?? d.towns[w.id] ?? "";
 function pcName(m, all) {
   const own = settings().pcNames?.[m ?? "This computer"];
@@ -620,7 +634,7 @@ export default class Spaces extends View {
           .items_center()
           .when(Boolean(tree), el => el.pl(22).child(svg("mods/workspace-chrome/branch.svg").size(13).flex_none().text_color(t.dim)))
           .when(!tree, el => el.child(image(`data/pokemon-agents/badges/${spaceBadge(w, this.dress)}.png`).size(20).flex_none()
-            .tooltip(`${BADGE_NAMES[spaceBadge(w, this.dress) - 1]} Badge · ${spaceTown(w, this.dress)}`)))
+            .tooltip(`${BADGE_NAMES[spaceBadge(w, this.dress) - 1]} Badge (${regionOf(spaceBadge(w, this.dress))}) · ${spaceTown(w, this.dress)}`)))
           .child(v_flex().flex_initial().min_w(SIDE_MIN)
             .child(div().truncate().text_color(t.foreground).child(w.name))
             .when(!tree && Boolean(spaceTown(w, this.dress)) && settings().showTowns === true, (el) => el.child(div().truncate().text_size(10.5).text_color(t.dim).child(spaceTown(w, this.dress)))))
