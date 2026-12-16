@@ -22,6 +22,12 @@ const BADGE_NAMES = ["Boulder", "Cascade", "Thunder", "Rainbow", "Soul", "Marsh"
   "Stone", "Knuckle", "Dynamo", "Heat", "Balance", "Feather", "Mind", "Rain", "Coal", "Forest", "Cobble", "Fen", "Relic", "Mine", "Icicle", "Beacon"];
 const REGIONS = ["Kanto", "Johto", "Hoenn", "Sinnoh"];
 const regionOf = (n) => REGIONS[Math.floor((n - 1) / 8)] ?? "";
+// The type of the gym that gives each badge (PokeAPI order), for the tooltip; pokemon-agents
+// colours each space's chats by it.
+const BADGE_TYPES = ["Rock", "Water", "Electric", "Grass", "Poison", "Psychic", "Fire", "Ground",
+  "Flying", "Bug", "Normal", "Ghost", "Fighting", "Steel", "Ice", "Dragon",
+  "Rock", "Fighting", "Electric", "Fire", "Normal", "Flying", "Psychic", "Water",
+  "Rock", "Grass", "Fighting", "Water", "Ghost", "Steel", "Ice", "Electric"];
 const BADGE_ORDER = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]; // for towns without a Hoenn gym
 // Hoenn's eight gym towns first, each with the badge its gym gives (PokeAPI numbers), ordered so
 // spaces next to each other get very different colours; then the towns without a gym.
@@ -634,7 +640,7 @@ export default class Spaces extends View {
           .items_center()
           .when(Boolean(tree), el => el.pl(22).child(svg("mods/workspace-chrome/branch.svg").size(13).flex_none().text_color(t.dim)))
           .when(!tree, el => el.child(image(`data/pokemon-agents/badges/${spaceBadge(w, this.dress)}.png`).size(20).flex_none()
-            .tooltip(`${BADGE_NAMES[spaceBadge(w, this.dress) - 1]} Badge (${regionOf(spaceBadge(w, this.dress))}) · ${spaceTown(w, this.dress)}`)))
+            .tooltip(`${BADGE_NAMES[spaceBadge(w, this.dress) - 1]} Badge (${regionOf(spaceBadge(w, this.dress))}, ${BADGE_TYPES[spaceBadge(w, this.dress) - 1]} type) · ${spaceTown(w, this.dress)}`)))
           .child(v_flex().flex_initial().min_w(SIDE_MIN)
             .child(div().truncate().text_color(t.foreground).child(w.name))
             .when(!tree && Boolean(spaceTown(w, this.dress)) && settings().showTowns === true, (el) => el.child(div().truncate().text_size(10.5).text_color(t.dim).child(spaceTown(w, this.dress)))))
@@ -676,6 +682,9 @@ export default class Spaces extends View {
     }
     if (changed) setShared("space.colors", kept);
     this.dress = dress(sp);
+    // Each space's badge and its type, for pokemon-agents (it colours the space's chats by type).
+    const shown = Object.fromEntries(sp.map((w) => { const n = spaceBadge(w, this.dress); return [w.id, { badge: n, type: BADGE_TYPES[n - 1] ?? null }]; }));
+    if (JSON.stringify(shared("pokemon-spaces-badges") ?? null) !== JSON.stringify(shown)) setShared("pokemon-spaces-badges", shown);
     const list = this.grouped(t, collapsed);
     // Bring the active space into view when it, or its place in the list, changes; a row already in view stays put.
     const active = sp.find(p => p.active)?.id;

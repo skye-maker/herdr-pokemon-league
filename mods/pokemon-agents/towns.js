@@ -3,7 +3,8 @@
 // Towns come from the pokemon-spaces mod (or settings.json "spaceTowns"). The maps are the
 // games' own (Emerald for Hoenn; FireRed/LeafGreen, HeartGold/SoulSilver and Platinum for the rest),
 // downloaded once from Serebii's PokéEarth into ~/.config/herdr-app/data/pokemon-agents/towns/.
-// The colour is the map's average, mixed 16% into your theme's background (settings.json "townTint").
+// The chat colour is the type of the space's gym badge (pokemon-spaces), mixed into your theme's
+// background (settings.json "townTint"); without a badge, the town map's average colour.
 import { exec, appHome, layout, run, spaces, shared, setShared } from "herdr";
 import * as fs from "fs/promises";
 import { CONFIG } from "./features.js";
@@ -28,6 +29,11 @@ const MAPS = {
   "Twinleaf Town": "sinnoh-pt/31.png", "Jubilife City": "sinnoh-pt/34.png", "Eterna City": "sinnoh-pt/44.png",
   "Hearthome City": "sinnoh-pt/47.png", "Canalave City": "sinnoh-pt/60.png", "Snowpoint City": "sinnoh-pt/64.png",
 };
+// The games' type colours.
+export const TYPE_COLORS = { Normal: "#a8a878", Fire: "#f08030", Water: "#6890f0", Electric: "#f8d030", Grass: "#78c850",
+  Ice: "#98d8d8", Fighting: "#c03028", Poison: "#a040a0", Ground: "#e0c068", Flying: "#a890f0", Psychic: "#f85888",
+  Bug: "#a8b820", Rock: "#b8a038", Ghost: "#705898", Dragon: "#7038f8", Dark: "#705848", Steel: "#b8b8d0" };
+const badgeColor = (space) => TYPE_COLORS[shared("pokemon-spaces-badges")?.[space.id]?.type] ?? null;
 const slug = (town) => town.toLowerCase().replace(/[^a-z]/g, "");
 
 // The active space's town: settings.json "spaceTowns" by name, else what pokemon-spaces gave it.
@@ -113,7 +119,8 @@ export async function applyTownBackdrop(magick, themeBg) {
       changed = true;
     }
     const mine = (bg) => (typeof bg === "string" && bg.startsWith("#") && shared(PANE_BG)) || String(bg?.image ?? "").startsWith(REL);
-    const tint = art && themeBg && !legacy ? mix(art.tint, themeBg, CONFIG.townTint ?? 0.18) : null;
+    const color = badgeColor(space) ?? art?.tint;
+    const tint = color && themeBg && !legacy ? mix(color, themeBg, CONFIG.townTint ?? 0.18) : null;
     if (tint) {
       if (!mine(nPane.background)) setShared(PANE_BG, { background: nPane.background ?? "background", opacity: nRoot.terminal_opacity ?? null });
       if (nPane.background !== tint || nRoot.terminal_opacity !== 0) {
